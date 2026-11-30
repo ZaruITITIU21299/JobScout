@@ -1,5 +1,5 @@
 import { z } from "zod";
-import rawRuleSet from "@/lib/scam/rules.v1.json";
+import rawRuleSet from "@/lib/scam/rules.v2.json";
 
 // Scam rules are data (FR-4.2): adding, changing, enabling or disabling a rule means editing the JSON file
 // and bumping its "version". The engine only knows the four rule types below.
@@ -11,6 +11,8 @@ const pattern = z.string().min(1);
 const ruleBase = {
   id: z.string().regex(/^R\d{2}$/),
   name: z.string().min(1),
+  /** Short user-facing risk name for badges and titles, e.g. "Upfront fee". Not used for detection. */
+  label: z.string().min(1),
   /** User-facing reason shown as evidence. */
   description: z.string().min(1),
   severity: severitySchema,

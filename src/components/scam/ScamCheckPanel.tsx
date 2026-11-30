@@ -65,11 +65,12 @@ export async function ScamCheckPanel({ cardId, jobPostingId }: { cardId: string;
 
   if ((state.verdict === "scam" || state.verdict === "misleading") && hasEvidence) {
     const scam = state.verdict === "scam";
+    const fallbackTitle = scam ? "This job shows signs of a possible scam" : "This job may be misleading";
     return (
       <div className="flex flex-col gap-3">
         <Banner
           variant={scam ? "danger" : "caution"}
-          title={scam ? "This job shows signs of a possible scam" : "This job may be misleading"}
+          title={state.labels.length > 0 ? `Warning signs: ${state.labels.join(", ")}` : fallbackTitle}
         >
           <div className="flex flex-col gap-4">
             <p>

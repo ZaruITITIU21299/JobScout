@@ -2,6 +2,9 @@ import type { STAGES } from "@/lib/config";
 
 export type Stage = (typeof STAGES)[number];
 
+/** A warning verdict plus the specific risks behind it, strongest first (e.g. "Possible upfront fee"). */
+export type ScamWarning = { verdict: "misleading" | "scam"; labels: string[] };
+
 export type JobCard = {
   id: string;
   companyName: string;
@@ -10,7 +13,7 @@ export type JobCard = {
   stage: Stage;
   sortOrder: number;
   /** Set when the newest scam verdict for this job is a warning. Not set on the detail page. */
-  warning?: "misleading" | "scam" | null;
+  warning?: ScamWarning | null;
   /** Set when community flags on the job or its company reach the warning weight (FR-2.9, FR-5.3). */
   communityWarning?: boolean;
 };

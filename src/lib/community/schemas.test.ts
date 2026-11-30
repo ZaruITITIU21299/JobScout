@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   blacklistAddSchema,
+  canReopen,
   flagFormSchema,
   moderationFormSchema,
   normalizeCompanyName,
   normalizeDomain,
+  parseHistoryFilter,
+  reopenFormSchema,
 } from "@/lib/community/schemas";
 import { filledProfileFields } from "@/lib/trust/profile";
 
@@ -41,6 +44,26 @@ describe("moderationFormSchema", () => {
 
   it("requires a reason", () => {
     expect(moderationFormSchema.safeParse({ ...base, reason: " ", action: "reject", accuracy: "incorrect" }).success).toBe(false);
+  });
+});
+
+describe("reopening reviewed flags", () => {
+  it("allows reopening reviewed flags only", () => {
+    expect(canReopen({ status: "rejected", accuracy: "incorrect" })).toBe(true);
+    expect(canReopen({ status: "active", accuracy: null })).toBe(true);
+    expect(canReopen({ status: "frozen", accuracy: "correct" })).toBe(true);
+    expect(canReopen({ status: "frozen", accuracy: null })).toBe(false);
+  });
+
+  it("requires a reason", () => {
+    expect(reopenFormSchema.safeParse({ flagId: CARD, reason: "" }).success).toBe(false);
+    expect(reopenFormSchema.safeParse({ flagId: CARD, reason: "Misclicked reject" }).success).toBe(true);
+  });
+
+  it("falls back to all for unknown history filters", () => {
+    expect(parseHistoryFilter("reject")).toBe("reject");
+    expect(parseHistoryFilter("drop table")).toBe("all");
+    expect(parseHistoryFilter(undefined)).toBe("all");
   });
 });
 

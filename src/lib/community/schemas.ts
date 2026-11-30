@@ -51,6 +51,33 @@ export const moderationFormSchema = z
     message: "Choose an action, an accuracy assessment, or both.",
   });
 
+export const reopenFormSchema = z.object({
+  flagId: z.uuid(),
+  reason: reasonText(MODERATION_REASON_MAX_LENGTH),
+});
+
+/** Mirrors the check in public.reopen_flag: a flag already waiting for review cannot be reopened. */
+export function canReopen(flag: { status: "active" | "frozen" | "rejected"; accuracy: "correct" | "incorrect" | null }): boolean {
+  return !(flag.status === "frozen" && flag.accuracy === null);
+}
+
+export const HISTORY_FILTERS = ["all", "release", "reject", "reopen", "correct", "incorrect"] as const;
+export type HistoryFilter = (typeof HISTORY_FILTERS)[number];
+
+export const HISTORY_FILTER_LABELS: Record<HistoryFilter, string> = {
+  all: "All",
+  release: "Released",
+  reject: "Rejected",
+  reopen: "Reopened",
+  correct: "Marked correct",
+  incorrect: "Marked incorrect",
+};
+
+/** Unknown or missing values fall back to "all". */
+export function parseHistoryFilter(value: unknown): HistoryFilter {
+  return HISTORY_FILTERS.find((f) => f === value) ?? "all";
+}
+
 export const resolveEventFormSchema = z.object({
   eventId: z.uuid(),
   resolution: z.enum(["confirmed", "false_alarm"]),

@@ -76,12 +76,52 @@ const CASES: Record<string, Case[]> = {
     { name: "company_domain_contact", jd: "Gửi CV về careers@fpt.com", fires: false },
     { name: "uppercase_address", jd: "Email: HR@GMAIL.COM", fires: true },
   ],
+  R14: [
+    {
+      name: "it_title_with_client_pricing_duties",
+      title: "Thực tập sinh CNTT",
+      jd: "Quản lý dữ liệu khách hàng. Tư vấn tính năng và chi phí triển khai. Hướng dẫn khách hàng sử dụng website.",
+      fires: true,
+    },
+    {
+      name: "it_support_with_one_client_duty",
+      title: "IT Helpdesk",
+      jd: "Hướng dẫn khách hàng sử dụng phần mềm, xử lý sự cố mạng và cài đặt máy in.",
+      fires: false,
+    },
+    {
+      name: "sales_title_with_the_same_duties",
+      title: "Nhân viên tư vấn giải pháp",
+      jd: "Quản lý dữ liệu khách hàng. Tư vấn gói dịch vụ, báo giá và chốt hợp đồng.",
+      fires: false,
+    },
+  ],
+  R15: [
+    { name: "pay_settled_at_interview", jd: "Thu nhập 8-15tr (trao đổi trực tiếp trong buổi phỏng vấn).", fires: true },
+    { name: "stated_salary_range", jd: "Lương 12 - 15 triệu, review lương 2 lần/năm.", fires: false },
+    { name: "pay_by_project_without_accents", jd: "Thu nhap tuy theo du an.", fires: true },
+  ],
+};
+
+// A real TopCV posting (2026-11) where the applicant was moved to telesales after joining.
+const HIDDEN_SALES_INTERNSHIP = {
+  title: "Thực Tập Sinh CNTT (Được Đào Tạo, Fulltime, Có Lương)",
+  jdText: `Mô tả công việc
+- Xây dựng và quản lý cơ sở dữ liệu khách hàng, dữ liệu mẫu cho website/app.
+- Tư vấn tính năng, giao diện UI/UX, cấu trúc và chi phí triển khai.
+- Demo, đặc tả website/ phần mềm và kiểm thử hệ thống.
+- Triển khai, bàn giao và hướng dẫn khách hàng sử dụng website/app.
+- Thực hiện các nhiệm vụ khác theo phân công của quản lý.
+Yêu cầu ứng viên
+- KHÔNG YÊU CẦU KINH NGHIỆM - ĐƯỢC ĐÀO TẠO TỪ ĐẦU.
+Quyền lợi ứng viên
+- Thu nhập 8-20tr/ tháng (tùy theo dự án - trao đổi trực tiếp trong buổi phỏng vấn).`,
 };
 
 describe("rule set file", () => {
   it("is_valid_and_has_unique_rule_ids", () => {
-    expect(RULE_SET.version).toBe("rules.v1");
-    expect(RULE_SET.rules).toHaveLength(13);
+    expect(RULE_SET.version).toBe("rules.v2");
+    expect(RULE_SET.rules).toHaveLength(15);
   });
 
   it("every_rule_has_test_cases", () => {
@@ -108,7 +148,13 @@ describe("evaluateRules", () => {
       title: "Backend Developer",
       jdText: "Phát triển API với Node.js và PostgreSQL. Yêu cầu 2 năm kinh nghiệm. Lương 18 - 25 triệu.",
     });
-    expect(result).toEqual({ ruleSetVersion: "rules.v1", hits: [], score: 0, outcome: "clear" });
+    expect(result).toEqual({ ruleSetVersion: "rules.v2", hits: [], score: 0, outcome: "clear" });
+  });
+
+  it("names_the_hidden_sales_role_in_a_vague_it_internship", () => {
+    const result = evaluateRules(HIDDEN_SALES_INTERNSHIP);
+    expect(result.hits.map((h) => h.ruleId)).toEqual(["R02", "R14", "R15"]);
+    expect(result.outcome).toBe("suspicious");
   });
 
   it("quotes_the_exact_jd_text_with_accents_as_evidence", () => {

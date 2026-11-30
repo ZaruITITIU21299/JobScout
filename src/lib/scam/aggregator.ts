@@ -37,7 +37,7 @@ export type AggregateInput = {
 
 export type AggregateResult = { verdict: Verdict; evidence: Evidence[]; llmProbability: number | null };
 
-const BLACKLIST_LABELS: Record<BlacklistHit["entryType"], string> = {
+export const BLACKLIST_LABELS: Record<BlacklistHit["entryType"], string> = {
   company: "This company is on the JobScout blacklist",
   job_posting: "This job post is on the JobScout blacklist",
   domain: "The website of this job post is on the JobScout blacklist",

@@ -1,9 +1,10 @@
 {
-  "version": "rules.v1",
+  "version": "rules.v2",
   "rules": [
     {
       "id": "R01",
       "name": "Payment required",
+      "label": "Upfront fee",
       "description": "Asks applicants to pay money (a fee or a deposit) to get or start the job.",
       "severity": "high",
       "enabled": true,
@@ -22,6 +23,7 @@
     {
       "id": "R02",
       "name": "High salary with no experience",
+      "label": "Unrealistic pay",
       "description": "Promises a high income while requiring no experience.",
       "severity": "high",
       "enabled": true,
@@ -40,6 +42,7 @@
     {
       "id": "R03",
       "name": "Title does not match the work",
+      "label": "Bait-and-switch",
       "description": "The job title is not a sales job, but the description is about sales targets or commission.",
       "severity": "medium",
       "enabled": true,
@@ -77,6 +80,7 @@
     {
       "id": "R04",
       "name": "Multi-level marketing language",
+      "label": "MLM recruiting",
       "description": "Uses wording typical of multi-level marketing (recruiting a downline, passive income).",
       "severity": "high",
       "enabled": true,
@@ -99,6 +103,7 @@
     {
       "id": "R05",
       "name": "Online task scam",
+      "label": "Online task fraud",
       "description": "Describes paid online tasks or topping up money first, a common task-scam pattern.",
       "severity": "high",
       "enabled": true,
@@ -118,6 +123,7 @@
     {
       "id": "R06",
       "name": "Personal documents or bank details requested",
+      "label": "Personal data harvesting",
       "description": "Asks for ID photos, bank details, or one-time codes through chat before any interview.",
       "severity": "high",
       "enabled": true,
@@ -134,6 +140,7 @@
     {
       "id": "R07",
       "name": "Easy-money promises",
+      "label": "Easy-money promise",
       "description": "Promises easy or unlimited money, which genuine job posts rarely do.",
       "severity": "medium",
       "enabled": true,
@@ -151,6 +158,7 @@
     {
       "id": "R08",
       "name": "Guaranteed income",
+      "label": "Guaranteed income",
       "description": "Guarantees a fixed income regardless of performance.",
       "severity": "medium",
       "enabled": true,
@@ -165,6 +173,7 @@
     {
       "id": "R09",
       "name": "Investment or crypto trading",
+      "label": "Investment fraud",
       "description": "Mentions forex, crypto, or trading-platform investing, common in investment scams posing as jobs.",
       "severity": "high",
       "enabled": true,
@@ -183,6 +192,7 @@
     {
       "id": "R10",
       "name": "Work from home with no requirements",
+      "label": "Vague work-from-home offer",
       "description": "Offers work from home while asking for no skills, degree, or experience.",
       "severity": "low",
       "enabled": true,
@@ -200,6 +210,7 @@
     {
       "id": "R11",
       "name": "Urgency pressure",
+      "label": "Pressure tactics",
       "description": "Pushes applicants to act immediately or says places are very limited.",
       "severity": "low",
       "enabled": true,
@@ -218,6 +229,7 @@
     {
       "id": "R12",
       "name": "Off-platform contact only",
+      "label": "Off-platform contact",
       "description": "Moves contact to private chat apps instead of an official application channel.",
       "severity": "low",
       "enabled": true,
@@ -235,11 +247,66 @@
     {
       "id": "R13",
       "name": "Personal email for recruiting",
+      "label": "Personal email recruiting",
       "description": "Uses a free personal email address instead of a company address.",
       "severity": "low",
       "enabled": true,
       "type": "any_pattern",
       "patterns": ["\\b[a-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook|icloud)\\.(com|vn)\\b"]
+    },
+    {
+      "id": "R14",
+      "name": "Client-facing sales work behind a non-sales title",
+      "label": "Disguised sales role",
+      "description": "The title sounds technical or like an internship, but several duties are about advising clients on prices, packages or contracts, which is typical of sales jobs.",
+      "severity": "medium",
+      "enabled": true,
+      "type": "title_mismatch",
+      "titleExcludePatterns": [
+        "\\bsales?\\b",
+        "\\bkinh doanh\\b",
+        "\\bbán hàng\\b",
+        "\\btư vấn\\b",
+        "\\btelesales?\\b",
+        "\\bmarketing\\b",
+        "\\bbusiness development\\b",
+        "\\bbd\\b",
+        "\\baccount (manager|executive)\\b",
+        "\\bchăm sóc khách hàng\\b",
+        "\\bcustomer (service|success)\\b",
+        "\\bmôi giới\\b",
+        "\\bbroker\\b",
+        "\\bđại lý\\b"
+      ],
+      "bodyPatterns": [
+        "\\btư vấn (chi phí|giá|gói|dịch vụ|giải pháp|tính năng|khách hàng)\\b",
+        "\\bchi phí (triển khai|dịch vụ)\\b",
+        "\\bbáo giá\\b",
+        "\\b(cơ sở )?dữ liệu khách hàng\\b",
+        "\\b(hướng dẫn|tiếp nhận thông tin) khách hàng\\b",
+        "\\bkhách hàng tiềm năng\\b",
+        "\\b(ký|chốt) hợp đồng\\b",
+        "\\btái ký\\b",
+        "\\bup-?sell\\b",
+        "\\b(advise|consult) (clients|customers) on (pricing|packages|costs)\\b",
+        "\\b(upselling|price quotes?)\\b"
+      ],
+      "minBodyMatches": 3
+    },
+    {
+      "id": "R15",
+      "name": "Pay decided at the interview",
+      "label": "Undisclosed pay",
+      "description": "Leaves the pay to be settled at the interview or by project instead of stating it, so the offer cannot be checked before applying.",
+      "severity": "low",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\btùy (theo )?dự án\\b",
+        "\\btrao đổi (trực tiếp )?(trong|khi|tại) (buổi )?phỏng vấn\\b",
+        "\\b(thỏa thuận|thương lượng) (trực tiếp )?(trong|khi|tại) (buổi )?phỏng vấn\\b",
+        "\\b(salary|pay) (to be )?discussed (at|during) (the )?interview\\b"
+      ]
     }
   ]
 }

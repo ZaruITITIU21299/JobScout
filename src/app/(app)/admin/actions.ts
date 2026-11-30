@@ -10,6 +10,7 @@ import {
   blacklistUpdateSchema,
   moderationFormSchema,
   normalizeCompanyName,
+  reopenFormSchema,
   resolveEventFormSchema,
 } from "@/lib/community/schemas";
 import { recomputeTrustScore, recomputeTrustScores } from "@/lib/community/trust";
@@ -24,6 +25,7 @@ const NOT_ADMIN: ActionError = { code: "UNAUTHENTICATED", message: "Only admins 
 
 function revalidateCommunityViews() {
   revalidatePath("/admin/review");
+  revalidatePath("/admin/history");
   revalidatePath("/board");
 }
 
@@ -66,6 +68,35 @@ export async function decideFlag(_prev: ActionResult<string> | null, formData: F
 
   revalidateCommunityViews();
   return ok("Decision saved.");
+}
+
+/** Sends a reviewed flag back to the review queue (wrong review or test reset); logged as a "reopen" decision. */
+export async function reopenFlag(_prev: ActionResult<string> | null, formData: FormData): Promise<ActionResult<string>> {
+  const adminUser = await getAdminOrNull();
+  if (!adminUser) return { error: NOT_ADMIN };
+
+  const parsed = reopenFormSchema.safeParse({ flagId: formData.get("flagId"), reason: formData.get("reason") });
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reopen_flag", {
+    p_flag_id: parsed.data.flagId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    logger.warn("admin.reopen_failed", { code: error.code });
+    return { error: fromDatabaseError(error) };
+  }
+  const [row] = z.array(z.object({ decision_id: z.uuid(), reporter_id: z.uuid().nullable() })).parse(data);
+  logger.info("moderation.flag_reopened", { adminId: adminUser.id, flagId: parsed.data.flagId });
+  if (row?.reporter_id) {
+    await recomputeTrustScore(createAdminClient(), row.reporter_id, "moderation_reopened", {
+      moderationDecisionId: row.decision_id,
+    });
+  }
+
+  revalidateCommunityViews();
+  return ok("Reopened. The report is back in the review queue and does not count until you decide again.");
 }
 
 /** Close an anomaly event as confirmed abuse or a false alarm, applying the result to all its flags. */

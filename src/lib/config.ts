@@ -57,7 +57,7 @@ export const SKILL_NAME_MAX_LENGTH = 80;
 /** Characters of CV text sent to the LLM; longer CVs are truncated and the truncation is logged. */
 export const CV_TEXT_MAX_CHARS = 20_000;
 
-// Scam detection (module 4). Approved 2026-10-30. The rules themselves live in src/lib/scam/rules.v1.json.
+// Scam detection (module 4). Approved 2026-10-30. The rules themselves live in src/lib/scam/rules.v2.json.
 /** Points a rule hit adds to the rule score, by severity. */
 export const SCAM_SEVERITY_POINTS = { low: 1, medium: 2, high: 3 } as const;
 /** Rule score at or above this is "suspicious"; 0 is "clear"; anything between is "inconclusive" (LLM is asked). */

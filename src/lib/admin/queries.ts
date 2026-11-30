@@ -1,6 +1,12 @@
 import "server-only";
 import { z } from "zod";
-import { FLAG_REASONS, type FlagReason, type FlagTargetType } from "@/lib/community/schemas";
+import {
+  FLAG_REASONS,
+  canReopen,
+  type FlagReason,
+  type FlagTargetType,
+  type HistoryFilter,
+} from "@/lib/community/schemas";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -295,6 +301,131 @@ export async function getReviewQueue(now = new Date()): Promise<ReviewQueue> {
       users: e.anomaly_event_users.map((u) => ({ email: users.get(u.user_id)?.email ?? null, action: u.action })),
     })),
   };
+}
+
+const HISTORY_LIMIT = 200;
+
+export type HistoryEntry = {
+  id: string;
+  createdAt: string;
+  adminEmail: string | null;
+  action: "release" | "reject" | "reopen" | "none";
+  accuracy: "correct" | "incorrect" | "unknown";
+  reason: string;
+  flag: {
+    id: string;
+    reason: FlagReason;
+    comment: string | null;
+    targetType: FlagTargetType;
+    targetTitle: string;
+    companyName: string | null;
+    reporter: QueueReporter;
+    /** The flag's state now, which may differ from what this decision set. */
+    state: "counted" | "held" | "rejected";
+    accuracy: "correct" | "incorrect" | null;
+    canReopen: boolean;
+  };
+};
+
+const historyRowSchema = z.object({
+  id: z.uuid(),
+  admin_id: z.uuid().nullable(),
+  action: z.enum(["release", "reject", "reopen", "none"]),
+  accuracy_assessment: z.enum(["correct", "incorrect", "unknown"]),
+  reason: z.string(),
+  created_at: z.string(),
+  flags: flagRowSchema,
+});
+
+/** Past admin decisions on flags, newest first (audit trail, and the place to fix a wrong review). */
+export async function getModerationHistory(filter: HistoryFilter, now = new Date()): Promise<HistoryEntry[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("moderation_decisions")
+    .select(
+      "id, admin_id, action, accuracy_assessment, reason, created_at, flags!inner(id, reporter_id, target_type, job_posting_id, company_id, reason, comment, status, low_quality, accuracy, created_at)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(HISTORY_LIMIT);
+  if (filter === "release" || filter === "reject" || filter === "reopen") query = query.eq("action", filter);
+  if (filter === "correct" || filter === "incorrect") query = query.eq("accuracy_assessment", filter);
+
+  const { data, error } = await query;
+  if (error) fail("history", error);
+  const rows = z.array(historyRowSchema).parse(data);
+
+  const postingIds = [...new Set(rows.map((r) => r.flags.job_posting_id).filter((id): id is string => id !== null))];
+  const companyIds = [...new Set(rows.map((r) => r.flags.company_id).filter((id): id is string => id !== null))];
+  const reporterIds = rows.map((r) => r.flags.reporter_id).filter((id): id is string => id !== null);
+  const userIds = [...new Set([...reporterIds, ...rows.map((r) => r.admin_id).filter((id): id is string => id !== null)])];
+
+  const [postings, companies, trustRows, users] = await Promise.all([
+    postingIds.length > 0
+      ? supabase.from("job_postings").select("id, title, companies(name)").in("id", postingIds)
+      : Promise.resolve({ data: [], error: null }),
+    companyIds.length > 0
+      ? supabase.from("companies").select("id, name").in("id", companyIds)
+      : Promise.resolve({ data: [], error: null }),
+    reporterIds.length > 0
+      ? supabase.from("trust_scores").select("user_id, score").in("user_id", [...new Set(reporterIds)])
+      : Promise.resolve({ data: [], error: null }),
+    loadUsers(userIds, now),
+  ]);
+  for (const [what, r] of Object.entries({ postings, companies, trustRows })) {
+    if (r.error) fail(what, r.error);
+  }
+
+  const postingInfo = new Map(
+    z
+      .array(z.object({ id: z.uuid(), title: z.string(), companies: z.object({ name: z.string() }).nullable() }))
+      .parse(postings.data)
+      .map((p) => [p.id, { title: p.title, companyName: p.companies?.name ?? null }]),
+  );
+  const companyNames = new Map(
+    z
+      .array(z.object({ id: z.uuid(), name: z.string() }))
+      .parse(companies.data)
+      .map((c) => [c.id, c.name]),
+  );
+  const trust = new Map(
+    z
+      .array(z.object({ user_id: z.uuid(), score: z.coerce.number() }))
+      .parse(trustRows.data)
+      .map((t) => [t.user_id, t.score]),
+  );
+
+  return rows.map((row) => {
+    const f = row.flags;
+    const posting = f.job_posting_id ? postingInfo.get(f.job_posting_id) : undefined;
+    const reporter = f.reporter_id ? users.get(f.reporter_id) : undefined;
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      adminEmail: row.admin_id ? (users.get(row.admin_id)?.email ?? null) : null,
+      action: row.action,
+      accuracy: row.accuracy_assessment,
+      reason: row.reason,
+      flag: {
+        id: f.id,
+        reason: f.reason,
+        comment: f.comment,
+        targetType: f.target_type,
+        targetTitle: f.job_posting_id
+          ? (posting?.title ?? "Unknown job posting")
+          : (companyNames.get(f.company_id ?? "") ?? "Unknown company"),
+        companyName: posting?.companyName ?? null,
+        reporter: {
+          id: f.reporter_id,
+          email: reporter?.email ?? null,
+          trust: f.reporter_id ? (trust.get(f.reporter_id) ?? null) : null,
+          accountAgeDays: reporter?.accountAgeDays ?? null,
+        },
+        state: f.status === "rejected" ? "rejected" : f.status === "frozen" || f.low_quality ? "held" : "counted",
+        accuracy: f.accuracy,
+        canReopen: canReopen(f),
+      },
+    };
+  });
 }
 
 export type BlacklistEntry = {

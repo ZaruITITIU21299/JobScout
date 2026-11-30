@@ -5,7 +5,30 @@ import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { STAGE_LABELS, STAGES } from "@/lib/config";
 import { formatIsoDate } from "@/lib/dates";
-import type { JobCard, Stage } from "@/lib/types";
+import type { JobCard, ScamWarning, Stage } from "@/lib/types";
+
+/** Strongest risk plus a count of the others; the full list is in the tooltip and for screen readers. */
+function ScamWarningBadge({ warning }: { warning: ScamWarning }) {
+  const [strongest, ...others] = warning.labels;
+  const fallback = warning.verdict === "scam" ? "Possible scam" : "May be misleading";
+  return (
+    <p
+      title={warning.labels.join(", ") || undefined}
+      className={`mt-1 inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider ${
+        warning.verdict === "scam" ? "border-danger text-danger" : "border-caution text-caution"
+      }`}
+    >
+      <span aria-hidden="true">!</span>
+      {strongest ?? fallback}
+      {others.length > 0 ? (
+        <>
+          <span aria-hidden="true"> +{others.length}</span>
+          <span className="sr-only">, also: {others.join(", ")}</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 type KanbanCardProps = {
   card: JobCard;
@@ -46,16 +69,7 @@ export function KanbanCard({ card, onMoveTo, disabled }: KanbanCardProps) {
             {card.position}
           </Link>
           <p className="truncate text-sm text-muted">{card.companyName}</p>
-          {card.warning ? (
-            <p
-              className={`mt-1 inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider ${
-                card.warning === "scam" ? "border-danger text-danger" : "border-caution text-caution"
-              }`}
-            >
-              <span aria-hidden="true">!</span>
-              {card.warning === "scam" ? "Possible scam" : "May be misleading"}
-            </p>
-          ) : null}
+          {card.warning ? <ScamWarningBadge warning={card.warning} /> : null}
           {card.communityWarning ? (
             <p className="mt-1 inline-flex items-center gap-1 border border-caution px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider text-caution">
               <span aria-hidden="true">!</span>

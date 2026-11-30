@@ -1,4 +1,5 @@
 import type { Evidence } from "@/lib/scam/aggregator";
+import { ruleLabel } from "@/lib/scam/riskLabels";
 
 const SOURCE_LABELS: Record<Evidence["source"], string> = {
   rule: "Rule",
@@ -28,7 +29,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs uppercase tracking-wider text-muted">
               {SOURCE_LABELS[item.source]}
-              {item.ruleId ? ` ${item.ruleId}` : ""}
+              {item.ruleId ? ` ${[item.ruleId, ruleLabel(item.ruleId)].filter(Boolean).join(" · ")}` : ""}
             </span>
             <span className={`border px-1.5 font-mono text-xs uppercase tracking-wider ${SEVERITY_CLASSES[item.severity]}`}>
               {SEVERITY_LABELS[item.severity]}

@@ -2,8 +2,11 @@ import { z } from "zod";
 import { EXTRACTION_STALE_MS } from "@/lib/config";
 import { logger } from "@/lib/logger";
 import { AGGREGATOR_VERSION, type Evidence, type Verdict } from "@/lib/scam/aggregator";
+import { scamAnalysisSchema } from "@/lib/scam/llmSchema";
+import { riskLabels } from "@/lib/scam/riskLabels";
 import { RULE_SET, severitySchema } from "@/lib/scam/ruleConfig";
 import { createClient } from "@/lib/supabase/server";
+import type { ScamWarning } from "@/lib/types";
 
 // Reads run as the user: RLS only returns assessments of postings on their own board.
 
@@ -16,12 +19,17 @@ export const evidenceSchema = z.object({
   confidence: z.number().min(0).max(1).optional(),
 });
 
+/** Only used to pick between AI labels, so an unreadable stored result just falls back to the default label. */
+const llmResultSchema = scamAnalysisSchema.nullable().catch(null);
+
 export type ScamState =
   | { status: "none" }
   | {
       status: "pending" | "done";
       verdict: Verdict;
       evidence: Evidence[];
+      /** Specific risks behind the verdict, strongest first, e.g. "Possible upfront fee". */
+      labels: string[];
       llmInvoked: boolean;
       llmInvocationReason: string | null;
       /** Set when the AI part was needed but did not succeed. */
@@ -42,6 +50,7 @@ const assessmentRowSchema = z.object({
   llm_status: z.string().nullable(),
   llm_error_code: z.string().nullable(),
   llm_model: z.string().nullable(),
+  llm_result: llmResultSchema,
   rule_set_version: z.string(),
   aggregator_version: z.string(),
   completed_at: z.string().nullable(),
@@ -54,7 +63,7 @@ export async function getScamState(jobPostingId: string, now = Date.now()): Prom
   const { data, error } = await supabase
     .from("latest_scam_assessments")
     .select(
-      "verdict, evidence, llm_invoked, llm_invocation_reason, llm_status, llm_error_code, llm_model, rule_set_version, aggregator_version, completed_at, created_at",
+      "verdict, evidence, llm_invoked, llm_invocation_reason, llm_status, llm_error_code, llm_model, llm_result, rule_set_version, aggregator_version, completed_at, created_at",
     )
     .eq("job_posting_id", jobPostingId)
     .maybeSingle();
@@ -73,6 +82,7 @@ export async function getScamState(jobPostingId: string, now = Date.now()): Prom
     status: pending && !stale ? "pending" : "done",
     verdict: row.verdict,
     evidence: row.evidence,
+    labels: riskLabels(row.evidence, row.llm_result),
     llmInvoked: row.llm_invoked,
     llmInvocationReason: row.llm_invocation_reason,
     llmErrorCode: stale ? "stale" : llmFailed ? (row.llm_error_code ?? "internal") : null,
@@ -84,18 +94,28 @@ export async function getScamState(jobPostingId: string, now = Date.now()): Prom
   };
 }
 
-const warningRowSchema = z.object({ job_posting_id: z.string(), verdict: z.enum(["misleading", "scam"]) });
+const warningRowSchema = z.object({
+  job_posting_id: z.string(),
+  verdict: z.enum(["misleading", "scam"]),
+  evidence: z.array(evidenceSchema),
+  llm_result: llmResultSchema,
+});
 
-/** Postings on the user's board whose newest verdict is a warning (board indicator, FR-2.9). */
-export async function listWarningVerdicts(): Promise<Map<string, "misleading" | "scam">> {
+/** Postings on the user's board whose newest verdict is a warning, with the risks behind it (FR-2.9). */
+export async function listWarningVerdicts(): Promise<Map<string, ScamWarning>> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("latest_scam_assessments")
-    .select("job_posting_id, verdict")
+    .select("job_posting_id, verdict, evidence, llm_result")
     .in("verdict", ["misleading", "scam"]);
   if (error) {
     logger.error("scam.warnings_failed", { code: error.code });
     return new Map();
   }
-  return new Map(z.array(warningRowSchema).parse(data).map((row) => [row.job_posting_id, row.verdict]));
+  return new Map(
+    z
+      .array(warningRowSchema)
+      .parse(data)
+      .map((row) => [row.job_posting_id, { verdict: row.verdict, labels: riskLabels(row.evidence, row.llm_result) }]),
+  );
 }
