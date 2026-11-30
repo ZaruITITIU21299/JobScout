@@ -124,7 +124,7 @@ export async function listCvVersionOptions(): Promise<CvVersionOption[]> {
 export type SkillGapView = {
   id: string;
   cvLabel: string;
-  matched: { name: string; cvName: string; required: boolean }[];
+  matched: { name: string; cvName: string; required: boolean; via: string[] | null }[];
   missing: { name: string; required: boolean }[];
   extra: { name: string }[];
   matcherVersion: string;
@@ -161,7 +161,12 @@ export async function getLatestSkillGap(cardId: string): Promise<SkillGapView | 
   return {
     id: row.id,
     cvLabel: `${row.resume_versions.resumes.title} (v${row.resume_versions.version_no})`,
-    matched: row.matched.map((s) => ({ name: s.name, cvName: s.cvName ?? s.name, required: s.required ?? false })),
+    matched: row.matched.map((s) => ({
+      name: s.name,
+      cvName: s.cvName ?? s.name,
+      required: s.required ?? false,
+      via: s.via ?? null,
+    })),
     missing: row.missing.map((s) => ({ name: s.name, required: s.required ?? false })),
     extra: row.extra.map((s) => ({ name: s.name })),
     matcherVersion: row.matcher_version,

@@ -5,6 +5,7 @@ import { Panel } from "@/components/ui/Panel";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { formatTimestamp } from "@/lib/dates";
 import { getLatestSkillGap, listCvVersionOptions, type SkillGapView } from "@/lib/skills/queries";
+import { MATCHER_VERSION } from "@/lib/skills/skillGap";
 
 /** Skill-gap analysis between a chosen CV version and this job (FR-3.3, FR-3.4, UC-07). */
 export async function SkillGapPanel({ cardId }: { cardId: string }) {
@@ -43,6 +44,9 @@ function SkillGapResult({ result }: { result: SkillGapView }) {
         <p className="text-sm text-muted">
           Compared with {result.cvLabel} on {formatTimestamp(result.createdAt)}. Based on AI-extracted skills; matching
           rules {result.matcherVersion}.
+          {result.matcherVersion !== MATCHER_VERSION
+            ? " Matching has improved since then; run the analysis again for an updated result."
+            : ""}
         </p>
       </div>
 
@@ -58,7 +62,11 @@ function SkillGapResult({ result }: { result: SkillGapView }) {
         empty="No skills matched."
         items={result.matched.map((s) => ({
           key: s.name,
-          text: s.cvName === s.name ? s.name : `${s.name} (your CV: ${s.cvName})`,
+          text: s.via
+            ? `${s.name} (covered by your ${s.via.join(", ")})`
+            : s.cvName === s.name
+              ? s.name
+              : `${s.name} (your CV: ${s.cvName})`,
           note: s.required ? "required" : "nice to have",
         }))}
         marker="✓"

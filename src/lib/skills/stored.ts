@@ -12,7 +12,13 @@ export const storedCvSkillsSchema = z.object({
   truncated: z.boolean().default(false),
 });
 
-const gapSkill = z.object({ name: z.string(), required: z.boolean().optional(), cvName: z.string().optional() });
+const gapSkill = z.object({
+  name: z.string(),
+  required: z.boolean().optional(),
+  cvName: z.string().optional(),
+  /** match.v2: CV skills that cover a broad JD skill. */
+  via: z.array(z.string()).optional(),
+});
 
 /** skill_gap_analyses.matched / missing / extra */
 export const storedGapListSchema = z.array(gapSkill);

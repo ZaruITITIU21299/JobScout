@@ -1,0 +1,183 @@
+{
+  "version": "taxonomy.v1",
+  "groups": [
+    {
+      "key": "web development",
+      "names": [
+        "website",
+        "websites",
+        "web",
+        "web development",
+        "website development",
+        "web application",
+        "web applications",
+        "web app",
+        "web programming",
+        "phát triển web",
+        "phát triển website",
+        "lập trình web",
+        "lập trình website",
+        "thiết kế website"
+      ],
+      "coveredBy": [
+        "html",
+        "css",
+        "javascript",
+        "typescript",
+        "react",
+        "next.js",
+        "vue",
+        "angular",
+        "svelte",
+        "node.js",
+        "php",
+        "laravel",
+        "django",
+        "wordpress",
+        "full-stack development",
+        "frontend",
+        "backend"
+      ]
+    },
+    {
+      "key": "frontend",
+      "names": [
+        "frontend",
+        "front-end",
+        "front end",
+        "frontend development",
+        "front-end development",
+        "ui development",
+        "lập trình frontend"
+      ],
+      "coveredBy": [
+        "html",
+        "css",
+        "javascript",
+        "typescript",
+        "react",
+        "next.js",
+        "vue",
+        "angular",
+        "svelte",
+        "tailwind css",
+        "bootstrap",
+        "full-stack development"
+      ]
+    },
+    {
+      "key": "backend",
+      "names": [
+        "backend",
+        "back-end",
+        "back end",
+        "backend development",
+        "back-end development",
+        "server-side development",
+        "lập trình backend"
+      ],
+      "coveredBy": [
+        "node.js",
+        "express",
+        "nestjs",
+        "java",
+        "spring boot",
+        "c#",
+        ".net",
+        "python",
+        "django",
+        "flask",
+        "php",
+        "laravel",
+        "go",
+        "ruby on rails",
+        "full-stack development"
+      ]
+    },
+    {
+      "key": "full-stack development",
+      "names": ["full-stack development", "full stack development", "full-stack", "full stack", "fullstack"],
+      "coveredBy": []
+    },
+    {
+      "key": "database",
+      "names": [
+        "database",
+        "databases",
+        "database management",
+        "relational database",
+        "relational databases",
+        "dbms",
+        "cơ sở dữ liệu"
+      ],
+      "coveredBy": [
+        "sql",
+        "mysql",
+        "postgresql",
+        "sql server",
+        "oracle",
+        "sqlite",
+        "mongodb",
+        "redis",
+        "supabase",
+        "firebase",
+        "jdbc"
+      ]
+    },
+    {
+      "key": "sql",
+      "names": ["sql"],
+      "coveredBy": ["mysql", "postgresql", "sql server", "sqlite", "oracle", "t-sql", "pl/sql"]
+    },
+    {
+      "key": "api development",
+      "names": ["api", "apis", "api development", "api integration", "web api", "web services"],
+      "coveredBy": ["restful api", "graphql", "grpc"]
+    },
+    {
+      "key": "version control",
+      "names": ["version control", "source control", "quản lý mã nguồn"],
+      "coveredBy": ["git", "github", "gitlab", "bitbucket"]
+    },
+    {
+      "key": "cloud",
+      "names": ["cloud", "cloud computing", "cloud services", "cloud platforms"],
+      "coveredBy": ["aws", "gcp", "azure", "vercel", "firebase", "supabase", "heroku"]
+    },
+    {
+      "key": "object-oriented programming",
+      "names": ["oop", "object-oriented programming", "object oriented programming", "lập trình hướng đối tượng"],
+      "coveredBy": ["java", "c++", "c#"]
+    },
+    {
+      "key": "programming",
+      "names": ["programming", "coding", "programming languages", "lập trình"],
+      "coveredBy": ["java", "c++", "c", "c#", "python", "javascript", "typescript", "go", "php"]
+    },
+    {
+      "key": "state management",
+      "names": ["state management"],
+      "coveredBy": ["redux", "zustand", "mobx", "recoil", "pinia"]
+    },
+    {
+      "key": "authentication",
+      "names": ["authentication", "authorization", "auth"],
+      "coveredBy": ["jwt", "oauth", "supabase auth", "firebase auth"]
+    },
+    {
+      "key": "responsive design",
+      "names": ["responsive design", "responsive web design", "responsive ui"],
+      "coveredBy": ["css", "tailwind css", "bootstrap"]
+    },
+    {
+      "key": "ai integration",
+      "names": ["ai integration", "llm", "llms", "large language models", "generative ai", "genai"],
+      "coveredBy": ["gemini api", "openai api", "langchain"]
+    },
+    {
+      "key": "analytical thinking",
+      "names": ["analytical thinking", "analytical skills", "critical thinking", "tư duy phân tích"],
+      "coveredBy": ["logical thinking", "problem solving"]
+    }
+  ]
+}
