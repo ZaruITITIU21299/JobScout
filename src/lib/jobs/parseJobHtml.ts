@@ -2,7 +2,8 @@ import { z } from "zod";
 import { JD_TEXT_MAX_LENGTH } from "@/lib/config";
 
 // Best-effort extraction of job data from an HTML page (FR-2.2). Pure functions, no network.
-// Order of preference: schema.org JobPosting JSON-LD (used by many job boards), then meta tags, then page text.
+// Order of preference: known job-board layouts, then schema.org JobPosting JSON-LD (used by many job boards),
+// then meta tags, then page text.
 
 export type ParsedJob = {
   companyName: string;
@@ -106,6 +107,50 @@ function metaContent(html: string, key: string): string {
   return "";
 }
 
+// TopCV (topcv.vn) puts only description, requirements and benefits in its JSON-LD. Salary details,
+// work location, working hours, level, education etc. exist only in the rendered page, so its
+// standard job layout is read directly. Other layouts (e.g. company "brand" pages) fall through.
+const TOPCV_ITEM_START = /<div class="box-job-information-detail-item(?=[\s"])/;
+const TOPCV_STOP_MARKERS = ["box-group-button-apply", "box-job-detail-category", "job-detail__body-right"];
+
+function labelledPairs(html: string, titleClass: string, descClass: string): string {
+  const pattern = new RegExp(
+    `<(div|h3)[^>]*class="[^"]*${titleClass}[^"]*"[^>]*>([\\s\\S]*?)<\\/\\1>\\s*<div[^>]*class="[^"]*${descClass}[^"]*"[^>]*>([\\s\\S]*?)<\\/div>`,
+    "g",
+  );
+  return html.replace(pattern, (_match, _tag, title: string, desc: string) => {
+    if (desc.includes("app-download")) return "";
+    const label = htmlToText(title).replace(/:$/, "");
+    const value = htmlToText(desc).replace(/\s+/g, " ");
+    return label && value ? `<li>${label}: ${value}</li>` : "";
+  });
+}
+
+export function extractTopCvJdText(html: string): string {
+  const sections: string[] = [];
+
+  const headerStart = html.indexOf("box-header-job-list-info");
+  if (headerStart !== -1) {
+    const headerEnd = html.indexOf("box-group-button-apply", headerStart);
+    const header = html.slice(headerStart, headerEnd === -1 ? undefined : headerEnd);
+    const facts = [...labelledPairs(header, "list-info__content__title", "list-info__content__desc").matchAll(/<li>(.*?)<\/li>/g)];
+    if (facts.length > 0) sections.push(facts.map((fact) => `- ${fact[1]}`).join("\n"));
+  }
+
+  const chunks = html.split(TOPCV_ITEM_START).slice(1);
+  for (const raw of chunks) {
+    if (raw.startsWith(" box-job-information-job-similar") || raw.includes('class="job-tags"')) continue;
+    const stop = Math.min(...TOPCV_STOP_MARKERS.map((marker) => raw.indexOf(marker)).filter((i) => i !== -1));
+    const chunk = (Number.isFinite(stop) ? raw.slice(0, raw.lastIndexOf("<", stop)) : raw).replace(/\s+/g, " ");
+    const text = htmlToText(
+      `<div${labelledPairs(chunk, "general-info-list__item--content-title", "general-info-list__item--content-desc")}`,
+    );
+    if (text) sections.push(text.replace(/^(- .*)\n\n(?=- )/gm, "$1\n"));
+  }
+
+  return sections.length > 1 ? sections.join("\n\n") : "";
+}
+
 function clean(text: string, max: number): string {
   const collapsed = text.replace(/\s+/g, " ").trim();
   return collapsed.slice(0, max);
@@ -122,7 +167,8 @@ export function parseJobHtml(html: string): ParsedJob {
   const companyName = clean(decodeEntities(ldCompany) || metaContent(html, "og:site_name"), 200);
 
   const bodyHtml = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html;
-  const jdSource = ld?.description ? htmlToText(decodeEntities(ld.description)) : htmlToText(bodyHtml);
+  const jdSource =
+    extractTopCvJdText(html) || (ld?.description ? htmlToText(decodeEntities(ld.description)) : htmlToText(bodyHtml));
 
   return {
     companyName,

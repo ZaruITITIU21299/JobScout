@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fail, ok, validationFailure } from "@/lib/actionResult";
+import { recordSignIn } from "@/lib/community/trust";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -29,7 +30,7 @@ export async function signIn(_prev: ActionResult<string> | null, formData: FormD
   if (!parsed.success) return validationFailure(parsed.error);
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     if (error.code === "email_not_confirmed") {
       return fail("VALIDATION_ERROR", "Please confirm your email first. Check your inbox for the link.");
@@ -38,6 +39,7 @@ export async function signIn(_prev: ActionResult<string> | null, formData: FormD
     return fail("VALIDATION_ERROR", "Email or password is incorrect.");
   }
 
+  await recordSignIn(data.user.id);
   redirect("/board");
 }
 
@@ -61,7 +63,10 @@ export async function signUp(_prev: ActionResult<string> | null, formData: FormD
   }
 
   // With email confirmation off, Supabase signs the user in immediately.
-  if (data.session) redirect("/board");
+  if (data.session) {
+    await recordSignIn(data.session.user.id);
+    redirect("/board");
+  }
 
   return ok("Check your inbox and open the confirmation link to finish signing up.");
 }

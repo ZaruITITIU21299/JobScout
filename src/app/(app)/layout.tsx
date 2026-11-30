@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import { MainNav } from "@/components/shell/MainNav";
+import { RoleNav } from "@/components/shell/RoleNav";
 import { UserMenu } from "@/components/shell/UserMenu";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -18,7 +18,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <p className="font-display text-2xl font-bold uppercase tracking-widest text-accent">JobScout</p>
         </div>
         <Suspense fallback={null}>
-          <MainNav />
+          <RoleNav />
         </Suspense>
       </aside>
       <div className="flex flex-1 flex-col">

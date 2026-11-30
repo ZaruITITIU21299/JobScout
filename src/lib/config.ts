@@ -33,3 +33,77 @@ export const JD_FETCH_MAX_REDIRECTS = 3;
 
 // Dashboard
 export const DASHBOARD_WEEKS = 8;
+// PROPOSED: needs approval.
+export const DASHBOARD_TOP_MISSING_SKILLS = 5;
+
+// LLM calls (module 3). Timeout approved 2026-10-13 (NFR-8a); the rest approved 2026-10-27.
+export const LLM_TIMEOUT_MS = 10_000;
+/** Extra attempts after a rate-limit or server error, and the wait before each. */
+export const LLM_TRANSIENT_RETRIES = 1;
+export const LLM_RETRY_DELAY_MS = 1_000;
+/** Extra attempts asking the model to fix output that is not valid JSON for the schema. */
+export const LLM_REPAIR_ATTEMPTS = 1;
+/** LLM calls one user may trigger in a rolling 24 hours (counted from llm_call_logs). */
+export const LLM_USER_DAILY_LIMIT = 30;
+/** Total LLM calls in a rolling 24 hours that log a "near free-tier limit" warning (NFR-9a). */
+export const LLM_DAILY_WARNING_THRESHOLD = 200;
+/** A "pending" extraction older than this is treated as failed (e.g. the server stopped mid-call). */
+export const EXTRACTION_STALE_MS = 2 * 60 * 1000;
+
+// Skill extraction
+export const SKILLS_MAX = 40;
+// PROPOSED: needs approval.
+export const SKILL_NAME_MAX_LENGTH = 80;
+/** Characters of CV text sent to the LLM; longer CVs are truncated and the truncation is logged. */
+export const CV_TEXT_MAX_CHARS = 20_000;
+
+// Scam detection (module 4). Approved 2026-10-30. The rules themselves live in src/lib/scam/rules.v1.json.
+/** Points a rule hit adds to the rule score, by severity. */
+export const SCAM_SEVERITY_POINTS = { low: 1, medium: 2, high: 3 } as const;
+/** Rule score at or above this is "suspicious"; 0 is "clear"; anything between is "inconclusive" (LLM is asked). */
+export const SCAM_SUSPICIOUS_SCORE = 3;
+/** LLM probability (max of deceptive and MLM) at or above which the verdict is "scam" / "misleading". */
+export const SCAM_LLM_SCAM_PROBABILITY = 0.7;
+export const SCAM_LLM_MISLEADING_PROBABILITY = 0.4;
+// PROPOSED: needs approval. Characters of JD text shown on each side of a rule match as evidence.
+export const SCAM_EXCERPT_CONTEXT_CHARS = 40;
+/** Excerpts kept per rule hit. */
+export const SCAM_EXCERPTS_PER_RULE = 2;
+
+// Trust Score (FR-1.6). Draft formula and caps approved as written for v1 (docs/DECISIONS.md, Phase 2).
+export const TRUST_FORMULA_VERSION = "trust.v1";
+export const TRUST_WEIGHTS = {
+  emailVerified: 0.25,
+  profileCompletion: 0.2,
+  accountAge: 0.15,
+  flagAccuracy: 0.2,
+  activity: 0.1,
+  contribution: 0.1,
+} as const;
+/** Days, logins and saved JDs at which the account age, activity and contribution components reach 1.0. */
+export const TRUST_ACCOUNT_AGE_FULL_DAYS = 90;
+export const TRUST_ACTIVITY_FULL_LOGINS = 50;
+export const TRUST_CONTRIBUTION_FULL_JDS = 20;
+/** Flag accuracy is this default until the user has at least this many reviewed flags. */
+export const TRUST_ACCURACY_MIN_REVIEWED = 3;
+export const TRUST_ACCURACY_DEFAULT = 0.5;
+/** Hard caps: accounts younger than 7 days, and accounts on the anomaly watchlist (H2, for 30 days). */
+export const TRUST_NEW_ACCOUNT_DAYS = 7;
+export const TRUST_NEW_ACCOUNT_CAP = 0.15;
+export const TRUST_ANOMALY_CAP = 0.05;
+export const TRUST_WATCHLIST_DAYS = 30;
+
+// Community flagging (module 5). Weight = Trust_Score^2 (FR-5.3). Limits and threshold approved 2026-11-19.
+export const FLAG_RATE_PER_HOUR = 5;
+export const FLAG_RATE_PER_DAY = 20;
+/** Total active flag weight at which a target shows a community warning. */
+export const COMMUNITY_WARNING_WEIGHT = 0.5;
+export const FLAG_COMMENT_MAX_LENGTH = 500;
+export const MODERATION_REASON_MAX_LENGTH = 500;
+export const BLACKLIST_REASON_MAX_LENGTH = 500;
+
+/** Anti-abuse heuristics (FR-5.5). Draft thresholds approved as written for v1. */
+export const ANOMALY_H1 = { minFlags: 5, windowMinutes: 10 } as const;
+export const ANOMALY_H2 = { minAccounts: 3, windowMinutes: 5, maxAccountAgeScore: 0.1 } as const;
+/** H3 fires when total flags > minTotalFlags and logins < maxLoginCount, or the account has no activity. */
+export const ANOMALY_H3 = { minTotalFlags: 10, maxLoginCount: 5 } as const;

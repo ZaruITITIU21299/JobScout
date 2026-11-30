@@ -40,6 +40,11 @@ export const updateJobCardSchema = z.object({
   appliedAt,
 });
 
+export const runSkillGapSchema = z.object({
+  cardId: z.uuid("This job card is not valid."),
+  versionId: z.uuid("Choose a CV version."),
+});
+
 export const moveJobCardSchema = z.object({
   cardId: z.uuid(),
   toStage: stageSchema,
@@ -58,8 +63,10 @@ export const jobCardRowSchema = z.object({
 
 export const jobCardDetailRowSchema = jobCardRowSchema.extend({
   created_at: z.string(),
+  job_posting_id: z.string(),
   job_postings: z.object({
     source_url: z.string().nullable(),
     jd_text: z.string(),
+    company_id: z.string().nullable(),
   }),
 });

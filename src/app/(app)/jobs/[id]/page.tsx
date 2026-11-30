@@ -2,8 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { CommunityPanel, CommunityWarning } from "@/components/community/CommunityPanel";
 import { DeleteJobButton } from "@/components/jobs/DeleteJobButton";
 import { EditJobForm } from "@/components/jobs/EditJobForm";
+import { JdSkillsPanel } from "@/components/jobs/JdSkillsPanel";
+import { SkillGapPanel } from "@/components/jobs/SkillGapPanel";
+import { ScamCheckPanel } from "@/components/scam/ScamCheckPanel";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -41,6 +45,14 @@ async function JobDetail({ params }: { params: PageProps<"/jobs/[id]">["params"]
           </Link>
         }
       />
+      <div className="mb-6 flex flex-col gap-3">
+        <Suspense fallback={<Skeleton label="Loading scam check" className="h-16" />}>
+          <ScamCheckPanel cardId={card.id} jobPostingId={card.jobPostingId} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CommunityWarning jobPostingId={card.jobPostingId} companyId={card.companyId} companyName={card.companyName} />
+        </Suspense>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel label="JD.TEXT" title="Job description">
           {card.sourceUrl ? (
@@ -59,6 +71,20 @@ async function JobDetail({ params }: { params: PageProps<"/jobs/[id]">["params"]
           <p className="whitespace-pre-wrap leading-relaxed">{card.jdText}</p>
         </Panel>
         <div className="flex flex-col gap-6">
+          <Suspense fallback={<Skeleton label="Loading skills" className="h-40" />}>
+            <JdSkillsPanel cardId={card.id} jobPostingId={card.jobPostingId} />
+          </Suspense>
+          <Suspense fallback={<Skeleton label="Loading skill gap" className="h-40" />}>
+            <SkillGapPanel cardId={card.id} />
+          </Suspense>
+          <Suspense fallback={<Skeleton label="Loading community reports" className="h-32" />}>
+            <CommunityPanel
+              cardId={card.id}
+              jobPostingId={card.jobPostingId}
+              companyId={card.companyId}
+              companyName={card.companyName}
+            />
+          </Suspense>
           <Panel label="CARD.META" title="Details" actions={<Badge>{STAGE_LABELS[card.stage]}</Badge>}>
             <EditJobForm card={card} />
           </Panel>

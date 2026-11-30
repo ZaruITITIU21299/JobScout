@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "6mb",
     },
   },
+  // Prompt files are read at runtime (src/lib/llm/prompts.ts), so they must ship with the server bundle.
+  outputFileTracingIncludes: {
+    "/**": ["./prompts/**/*"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

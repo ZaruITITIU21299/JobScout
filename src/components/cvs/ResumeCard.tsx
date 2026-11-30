@@ -1,3 +1,4 @@
+import { CvSkillsCell } from "@/components/cvs/CvSkillsCell";
 import { CvUploadForm } from "@/components/cvs/CvUploadForm";
 import { DeleteCvButton } from "@/components/cvs/DeleteCvButton";
 import { Badge } from "@/components/ui/Badge";
@@ -25,7 +26,7 @@ export function ResumeCard({ resume }: { resume: Resume }) {
                 <th scope="col" className="py-2 pr-3 font-normal">Version</th>
                 <th scope="col" className="py-2 pr-3 font-normal">File</th>
                 <th scope="col" className="py-2 pr-3 font-normal">Uploaded</th>
-                <th scope="col" className="py-2 pr-3 font-normal">AI consent</th>
+                <th scope="col" className="py-2 pr-3 font-normal">AI skills</th>
                 <th scope="col" className="py-2 font-normal">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -45,7 +46,9 @@ export function ResumeCard({ resume }: { resume: Resume }) {
                     <span className="block text-muted">{formatSize(version.fileSizeBytes)}</span>
                   </td>
                   <td className="py-3 pr-3">{formatTimestamp(version.createdAt)}</td>
-                  <td className="py-3 pr-3">{version.llmConsent ? "Yes" : "No"}</td>
+                  <td className="py-3 pr-3">
+                    <CvSkillsCell version={version} />
+                  </td>
                   <td className="py-3">
                     <DeleteCvButton kind="version" id={version.id} versionNo={version.versionNo} />
                   </td>

@@ -46,6 +46,22 @@ export function KanbanCard({ card, onMoveTo, disabled }: KanbanCardProps) {
             {card.position}
           </Link>
           <p className="truncate text-sm text-muted">{card.companyName}</p>
+          {card.warning ? (
+            <p
+              className={`mt-1 inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider ${
+                card.warning === "scam" ? "border-danger text-danger" : "border-caution text-caution"
+              }`}
+            >
+              <span aria-hidden="true">!</span>
+              {card.warning === "scam" ? "Possible scam" : "May be misleading"}
+            </p>
+          ) : null}
+          {card.communityWarning ? (
+            <p className="mt-1 inline-flex items-center gap-1 border border-caution px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider text-caution">
+              <span aria-hidden="true">!</span>
+              Reported by users
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

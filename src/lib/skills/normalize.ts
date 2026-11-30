@@ -1,0 +1,90 @@
+import { SKILLS_MAX } from "@/lib/config";
+import type { CvSkill, JdSkill } from "@/lib/skills/schemas";
+
+/**
+ * Spellings that mean the same skill, mapped to one key. Normalization is done in code, not in the
+ * prompt (70-llm-integration.mdc), so matching is deterministic and explainable. Extend as needed.
+ */
+const ALIASES: Record<string, string> = {
+  js: "javascript",
+  "java script": "javascript",
+  ecmascript: "javascript",
+  ts: "typescript",
+  reactjs: "react",
+  "react.js": "react",
+  "react js": "react",
+  vuejs: "vue",
+  "vue.js": "vue",
+  nextjs: "next.js",
+  "next js": "next.js",
+  node: "node.js",
+  nodejs: "node.js",
+  "node js": "node.js",
+  expressjs: "express",
+  "express.js": "express",
+  postgres: "postgresql",
+  psql: "postgresql",
+  mongo: "mongodb",
+  k8s: "kubernetes",
+  golang: "go",
+  py: "python",
+  python3: "python",
+  "c sharp": "c#",
+  csharp: "c#",
+  cpp: "c++",
+  "ms excel": "excel",
+  "microsoft excel": "excel",
+  "ms office": "microsoft office",
+  "amazon web services": "aws",
+  "google cloud platform": "gcp",
+  "google cloud": "gcp",
+  cicd: "ci/cd",
+  "ci cd": "ci/cd",
+  ml: "machine learning",
+  "tiếng anh": "english",
+  "english communication": "english",
+  "tiếng việt": "vietnamese",
+  "giao tiếp": "communication",
+  "communication skills": "communication",
+  "teamwork skills": "teamwork",
+  "làm việc nhóm": "teamwork",
+};
+
+/** Comparison key for a skill name: Unicode-normalized, lowercase, single spaces, no edge punctuation, aliases resolved. */
+export function skillKey(name: string): string {
+  const cleaned = name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[\s,.;:!?"'()[\]-]+|[\s,;:!?"'()[\]]+$/g, "")
+    .replace(/\.$/, "");
+  return ALIASES[cleaned] ?? cleaned;
+}
+
+function tidyName(name: string) {
+  return name.replace(/\s+/g, " ").trim();
+}
+
+/** Dedupes JD skills by key (a skill marked required anywhere stays required) and caps the list. */
+export function normalizeJdSkills(skills: JdSkill[]): JdSkill[] {
+  const byKey = new Map<string, JdSkill>();
+  for (const skill of skills) {
+    const key = skillKey(skill.name);
+    if (!key) continue;
+    const existing = byKey.get(key);
+    if (existing) existing.required ||= skill.required;
+    else byKey.set(key, { ...skill, name: tidyName(skill.name) });
+  }
+  return [...byKey.values()].slice(0, SKILLS_MAX);
+}
+
+/** Dedupes CV skills by key and caps the list. */
+export function normalizeCvSkills(skills: CvSkill[]): CvSkill[] {
+  const byKey = new Map<string, CvSkill>();
+  for (const skill of skills) {
+    const key = skillKey(skill.name);
+    if (key && !byKey.has(key)) byKey.set(key, { ...skill, name: tidyName(skill.name) });
+  }
+  return [...byKey.values()].slice(0, SKILLS_MAX);
+}

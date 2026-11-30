@@ -7,9 +7,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requireUser } from "@/lib/auth";
-import { DASHBOARD_WEEKS, STAGE_LABELS } from "@/lib/config";
+import { DASHBOARD_TOP_MISSING_SKILLS, DASHBOARD_WEEKS, STAGE_LABELS } from "@/lib/config";
 import { getDashboardData } from "@/lib/dashboard/queries";
-import { countByStage, countByWeek } from "@/lib/dashboard/stats";
+import { countByStage, countByWeek, topMissingSkills } from "@/lib/dashboard/stats";
 import { formatIsoDate } from "@/lib/dates";
 
 export default function DashboardPage() {
@@ -25,7 +25,7 @@ export default function DashboardPage() {
 
 async function DashboardContent() {
   await requireUser();
-  const { cards, warningCount } = await getDashboardData();
+  const { cards, warningCount, gapAnalyses } = await getDashboardData();
 
   if (cards.length === 0) {
     return (
@@ -47,6 +47,7 @@ async function DashboardContent() {
     DASHBOARD_WEEKS,
     new Date(),
   );
+  const missingSkills = topMissingSkills(gapAnalyses, DASHBOARD_TOP_MISSING_SKILLS);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -66,17 +67,29 @@ async function DashboardContent() {
       </Panel>
 
       <Panel label="WIDGET.03" title="Top missing skills">
-        <EmptyState
-          title="Not available yet"
-          description="This appears after you run a skill-gap analysis between a CV and a job (coming in a later phase)."
-        />
+        {missingSkills.length === 0 ? (
+          <EmptyState
+            title="No gaps yet"
+            description="This fills in after you run a skill-gap analysis on a job card."
+          />
+        ) : (
+          <>
+            <BarList
+              caption="Number of jobs where each skill is missing from your CV"
+              items={missingSkills.map((s) => ({ label: s.name, value: s.count }))}
+            />
+            <p className="mt-2 text-xs text-muted">
+              Uses the newest skill-gap analysis of each job. Based on AI-extracted skills.
+            </p>
+          </>
+        )}
       </Panel>
 
       <Panel label="WIDGET.04" title="Scam warnings">
         <p className="font-display text-5xl font-bold">{warningCount}</p>
         <p className="text-sm text-muted">
-          {warningCount === 1 ? "job on your board has" : "jobs on your board have"} a scam warning. Scam detection is
-          added in a later phase, so this stays at 0 until then.
+          {warningCount === 1 ? "job on your board shows" : "jobs on your board show"} signs of a possible scam or a
+          misleading post, based on the newest automated check of each job.
         </p>
       </Panel>
     </div>

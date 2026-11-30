@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fail, fromDatabaseError, ok, UNAUTHENTICATED, validationFailure } from "@/lib/actionResult";
+import { requestCvSkillExtraction, type CvExtractionRequest } from "@/lib/ai/cvSkills";
 import { getUserOrNull } from "@/lib/auth";
 import { CV_BUCKET, CV_TITLE_MAX_LENGTH } from "@/lib/config";
 import { checkCvFile, CV_HEAD_BYTES, safeFileName, type CvFileCheck } from "@/lib/cvs/cvFile";
@@ -32,7 +33,10 @@ async function readCvFile(formData: FormData): Promise<ValidCv | { ok: false; me
   return check.ok ? { ...check, file } : check;
 }
 
-/** Uploads the file and inserts the version row; removes the file again if the row cannot be saved. */
+/**
+ * Uploads the file and inserts the version row; removes the file again if the row cannot be saved.
+ * With consent, CV skill extraction starts right away (FR-3.7: once, at upload). Returns the version id.
+ */
 async function storeVersion(
   supabase: SupabaseClient,
   userId: string,
@@ -40,7 +44,7 @@ async function storeVersion(
   versionNo: number,
   cv: ValidCv,
   llmConsent: boolean,
-): Promise<ActionResult<null>> {
+): Promise<ActionResult<string>> {
   const storagePath = `${userId}/${resumeId}/${versionNo}.${cv.kind}`;
 
   const upload = await supabase.storage
@@ -51,23 +55,30 @@ async function storeVersion(
     return fail("INTERNAL_ERROR", "The file could not be uploaded. Please try again.");
   }
 
-  const { error } = await supabase.from("resume_versions").insert({
-    resume_id: resumeId,
-    version_no: versionNo,
-    storage_path: storagePath,
-    file_name: safeFileName(cv.file.name),
-    mime_type: cv.mimeType,
-    file_size_bytes: cv.file.size,
-    llm_consent: llmConsent,
-    consented_at: llmConsent ? new Date().toISOString() : null,
-  });
+  const { data, error } = await supabase
+    .from("resume_versions")
+    .insert({
+      resume_id: resumeId,
+      version_no: versionNo,
+      storage_path: storagePath,
+      file_name: safeFileName(cv.file.name),
+      mime_type: cv.mimeType,
+      file_size_bytes: cv.file.size,
+      llm_consent: llmConsent,
+      consented_at: llmConsent ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single();
 
   if (error) {
     logger.warn("cvs.version_insert_failed", { code: error.code, resumeId });
     await supabase.storage.from(CV_BUCKET).remove([storagePath]);
     return { error: fromDatabaseError(error, "Another upload finished at the same time. Please try again.") };
   }
-  return ok(null);
+
+  const version = idRowSchema.parse(data);
+  if (llmConsent) await requestCvSkillExtraction(version.id, userId);
+  return ok(version.id);
 }
 
 export async function uploadResume(
@@ -175,6 +186,29 @@ export async function deleteResumeVersion(versionId: string): Promise<ActionResu
 
   revalidatePath("/cvs");
   return ok(null);
+}
+
+const CV_EXTRACTION_MESSAGES: Record<CvExtractionRequest, ActionResult<string>> = {
+  started: ok("Skill extraction started."),
+  in_progress: ok("Skill extraction is already running."),
+  ready: ok("Skills are already extracted."),
+  no_consent: fail("VALIDATION_ERROR", "This version was uploaded without AI consent, so its skills cannot be extracted."),
+  limit_reached: fail("RATE_LIMITED", "You reached today's AI analysis limit. Please try again later."),
+  unavailable: fail("UPSTREAM_ERROR", "AI analysis is unavailable right now. Please try again later."),
+  not_found: fail("NOT_FOUND", "This version no longer exists."),
+};
+
+/** Extracts skills for a consented version that has none yet, or retries after a failure. */
+export async function extractCvSkills(versionId: string): Promise<ActionResult<string>> {
+  const user = await getUserOrNull();
+  if (!user) return { error: UNAUTHENTICATED };
+
+  const id = z.uuid().safeParse(versionId);
+  if (!id.success) return fail("VALIDATION_ERROR", "This version is not valid.");
+
+  const result = await requestCvSkillExtraction(id.data, user.id);
+  revalidatePath("/cvs");
+  return CV_EXTRACTION_MESSAGES[result];
 }
 
 export async function deleteResume(resumeId: string): Promise<ActionResult<null>> {

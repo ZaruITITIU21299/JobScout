@@ -1,0 +1,245 @@
+{
+  "version": "rules.v1",
+  "rules": [
+    {
+      "id": "R01",
+      "name": "Payment required",
+      "description": "Asks applicants to pay money (a fee or a deposit) to get or start the job.",
+      "severity": "high",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\bđóng (phí|tiền)\\b",
+        "\\bphí (đào tạo|hồ sơ|đồng phục|đăng ký|giữ chỗ|tham gia|kích hoạt)\\b",
+        "\\bđặt cọc\\b",
+        "\\bnộp (phí|tiền)\\b",
+        "\\bký quỹ\\b",
+        "\\b(training|registration|application|joining|starter kit) fees?\\b",
+        "\\bpay (a fee|a deposit|to start|to join|to apply)\\b",
+        "\\brefundable deposit\\b"
+      ]
+    },
+    {
+      "id": "R02",
+      "name": "High salary with no experience",
+      "description": "Promises a high income while requiring no experience.",
+      "severity": "high",
+      "enabled": true,
+      "type": "salary_without_experience",
+      "minMonthlyVnd": 20000000,
+      "minMonthlyUsd": 1000,
+      "salaryContextPatterns": ["lương", "thu nhập", "salary", "income", "up ?to", "đãi ngộ"],
+      "salaryContextChars": 40,
+      "hypePatterns": ["\\bthu nhập (khủng|cực khủng|cực cao)\\b", "\\blương (khủng|cực khủng)\\b", "\\b(huge|massive) (salary|income)\\b"],
+      "noExperiencePatterns": [
+        "\\bkhông (cần|yêu cầu|đòi hỏi) kinh nghiệm\\b",
+        "\\bchưa (có|cần) kinh nghiệm\\b",
+        "\\bno (prior )?experience( is)? (required|needed|necessary)\\b"
+      ]
+    },
+    {
+      "id": "R03",
+      "name": "Title does not match the work",
+      "description": "The job title is not a sales job, but the description is about sales targets or commission.",
+      "severity": "medium",
+      "enabled": true,
+      "type": "title_mismatch",
+      "titleExcludePatterns": [
+        "\\bsales?\\b",
+        "\\bkinh doanh\\b",
+        "\\bbán hàng\\b",
+        "\\btư vấn\\b",
+        "\\btelesales?\\b",
+        "\\bmarketing\\b",
+        "\\bbusiness development\\b",
+        "\\bbd\\b",
+        "\\baccount (manager|executive)\\b",
+        "\\bchăm sóc khách hàng\\b",
+        "\\bcustomer (service|success)\\b",
+        "\\bmôi giới\\b",
+        "\\bbroker\\b",
+        "\\bđại lý\\b"
+      ],
+      "bodyPatterns": [
+        "\\bdoanh số\\b",
+        "\\bkpis?\\b",
+        "\\bchỉ tiêu\\b",
+        "\\bhoa hồng\\b",
+        "\\bcommissions?\\b",
+        "\\btelesales?\\b",
+        "\\bbán hàng\\b",
+        "\\bchốt (đơn|sale|hợp đồng)\\b",
+        "\\btìm kiếm khách hàng\\b",
+        "\\bsales targets?\\b"
+      ],
+      "minBodyMatches": 2
+    },
+    {
+      "id": "R04",
+      "name": "Multi-level marketing language",
+      "description": "Uses wording typical of multi-level marketing (recruiting a downline, passive income).",
+      "severity": "high",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\btuyến dưới\\b",
+        "\\bmạng lưới (kinh doanh|bán hàng|cộng tác viên)\\b",
+        "\\bthu nhập thụ động\\b",
+        "\\btự do tài chính\\b",
+        "\\bkinh doanh (theo mạng|đa cấp)\\b",
+        "\\bđa cấp\\b",
+        "\\bnetwork marketing\\b",
+        "\\bmlm\\b",
+        "\\bdownlines?\\b",
+        "\\bpassive income\\b",
+        "\\bfinancial freedom\\b",
+        "\\bbe your own boss\\b"
+      ]
+    },
+    {
+      "id": "R05",
+      "name": "Online task scam",
+      "description": "Describes paid online tasks or topping up money first, a common task-scam pattern.",
+      "severity": "high",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\b(làm|nhận) nhiệm vụ\\b",
+        "\\bnạp tiền\\b",
+        "\\b(chốt )?đơn ảo\\b",
+        "\\bhoàn tiền (gốc|\\d+ ?%)",
+        "\\b(like|thả tim|xem) (video|bài|tiktok|youtube)\\b",
+        "\\b(order|orders) boosting\\b",
+        "\\bboost(ing)? orders?\\b",
+        "\\btask-based (earning|income)\\b",
+        "\\brecharge (your )?account\\b"
+      ]
+    },
+    {
+      "id": "R06",
+      "name": "Personal documents or bank details requested",
+      "description": "Asks for ID photos, bank details, or one-time codes through chat before any interview.",
+      "severity": "high",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\bgửi (ảnh|hình) (cccd|cmnd|căn cước)[^.\\n]{0,30}\\b(zalo|tin nhắn|messenger|telegram)\\b",
+        "\\b(mật khẩu|password) (ngân hàng|tài khoản|bank)\\b",
+        "\\bmã otp\\b",
+        "\\b(cung cấp|gửi) (số )?tài khoản ngân hàng\\b",
+        "\\bbank account (number|details|password)\\b",
+        "\\b(photo|copy|scan) of (your )?(id card|passport|national id)\\b"
+      ]
+    },
+    {
+      "id": "R07",
+      "name": "Easy-money promises",
+      "description": "Promises easy or unlimited money, which genuine job posts rarely do.",
+      "severity": "medium",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\bviệc nhẹ lương cao\\b",
+        "\\bkiếm tiền (dễ dàng|nhanh|online tại nhà)\\b",
+        "\\blàm giàu nhanh\\b",
+        "\\bthu nhập không giới hạn\\b",
+        "\\bunlimited (income|earnings)\\b",
+        "\\beasy money\\b",
+        "\\bearn \\$?\\d+ (per|a|an) (day|hour)\\b"
+      ]
+    },
+    {
+      "id": "R08",
+      "name": "Guaranteed income",
+      "description": "Guarantees a fixed income regardless of performance.",
+      "severity": "medium",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\bcam kết thu nhập\\b",
+        "\\bđảm bảo thu nhập\\b",
+        "\\bbao (lương|thu nhập) \\d",
+        "\\bguaranteed (income|salary|earnings)\\b"
+      ]
+    },
+    {
+      "id": "R09",
+      "name": "Investment or crypto trading",
+      "description": "Mentions forex, crypto, or trading-platform investing, common in investment scams posing as jobs.",
+      "severity": "high",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\bđầu tư (forex|tiền ảo|tiền điện tử|crypto|vàng)\\b",
+        "\\bsàn (forex|tiền ảo|tiền điện tử)\\b",
+        "\\btrading signals?\\b",
+        "\\bforex\\b",
+        "\\btiền ảo\\b",
+        "\\bcrypto (trading|investment)\\b",
+        "\\bbinary options?\\b",
+        "\\bquyền chọn nhị phân\\b"
+      ]
+    },
+    {
+      "id": "R10",
+      "name": "Work from home with no requirements",
+      "description": "Offers work from home while asking for no skills, degree, or experience.",
+      "severity": "low",
+      "enabled": true,
+      "type": "all_groups",
+      "groups": [
+        ["\\blàm (việc )?tại nhà\\b", "\\bonline tại nhà\\b", "\\bwork from home\\b", "\\bwfh\\b", "\\blàm online\\b"],
+        [
+          "\\bkhông (yêu cầu|cần) (bằng cấp|kinh nghiệm|trình độ)\\b",
+          "\\bno (requirements?|degree|experience) (needed|required)\\b",
+          "\\bai cũng làm được\\b",
+          "\\banyone can (do|apply)\\b"
+        ]
+      ]
+    },
+    {
+      "id": "R11",
+      "name": "Urgency pressure",
+      "description": "Pushes applicants to act immediately or says places are very limited.",
+      "severity": "low",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\btuyển gấp\\b",
+        "\\bcần gấp\\b",
+        "\\bsố lượng có hạn\\b",
+        "\\bchỉ còn \\d+ (suất|vị trí|slot)",
+        "\\bnhận việc ngay\\b",
+        "\\bđi làm ngay\\b",
+        "\\blimited (slots|spots|positions)\\b",
+        "\\burgent(ly)? hiring\\b"
+      ]
+    },
+    {
+      "id": "R12",
+      "name": "Off-platform contact only",
+      "description": "Moves contact to private chat apps instead of an official application channel.",
+      "severity": "low",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": [
+        "\\binbox\\b",
+        "\\bib\\b",
+        "\\bkết bạn zalo\\b",
+        "\\b(liên hệ|nhắn tin|nhắn) (qua )?(zalo|telegram|whatsapp|messenger)\\b",
+        "\\btelegram\\b",
+        "\\bwhatsapp\\b",
+        "\\bnhắn tin riêng\\b"
+      ]
+    },
+    {
+      "id": "R13",
+      "name": "Personal email for recruiting",
+      "description": "Uses a free personal email address instead of a company address.",
+      "severity": "low",
+      "enabled": true,
+      "type": "any_pattern",
+      "patterns": ["\\b[a-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook|icloud)\\.(com|vn)\\b"]
+    }
+  ]
+}

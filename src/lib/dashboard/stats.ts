@@ -1,4 +1,5 @@
 import { STAGES } from "@/lib/config";
+import { skillKey } from "@/lib/skills/normalize";
 import type { Stage } from "@/lib/types";
 
 // Pure dashboard calculations, computed from real data only.
@@ -40,4 +41,36 @@ export function countByWeek(appliedDates: string[], weeks: number, today: Date):
     if (bucket) bucket.count += 1;
   }
   return buckets;
+}
+
+export type GapAnalysisSummary = { jobCardId: string; createdAt: string; missing: { name: string }[] };
+export type MissingSkillCount = { name: string; count: number };
+
+/**
+ * Skills missing most often across the user's jobs. Only the newest analysis per job counts, and a skill
+ * counts once per job, so re-running an analysis does not inflate the numbers. Ties sort by name.
+ */
+export function topMissingSkills(analyses: GapAnalysisSummary[], limit: number): MissingSkillCount[] {
+  const newestPerCard = new Map<string, GapAnalysisSummary>();
+  for (const analysis of analyses) {
+    const current = newestPerCard.get(analysis.jobCardId);
+    if (!current || analysis.createdAt > current.createdAt) newestPerCard.set(analysis.jobCardId, analysis);
+  }
+
+  const counts = new Map<string, MissingSkillCount>();
+  for (const analysis of newestPerCard.values()) {
+    const seen = new Set<string>();
+    for (const skill of analysis.missing) {
+      const key = skillKey(skill.name);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const entry = counts.get(key);
+      if (entry) entry.count += 1;
+      else counts.set(key, { name: skill.name, count: 1 });
+    }
+  }
+
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, limit);
 }

@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { recordSignIn } from "@/lib/community/trust";
 import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: readonly EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
@@ -16,15 +17,17 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const supabase = await createClient();
 
-  let succeeded = false;
+  let userId: string | null = null;
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    succeeded = !error;
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) userId = data.user.id;
   } else if (tokenHash && isOtpType(type)) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    succeeded = !error;
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (!error) userId = data.user?.id ?? null;
   }
 
+  const succeeded = userId !== null;
+  if (userId) await recordSignIn(userId);
   const target = succeeded ? "/board" : "/login?error=confirmation_failed";
   return NextResponse.redirect(new URL(target, request.url));
 }
