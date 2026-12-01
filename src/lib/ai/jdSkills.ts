@@ -10,7 +10,7 @@ import type { LlmClient } from "@/lib/llm/types";
 import { wrapUntrusted } from "@/lib/llm/untrusted";
 import { logger } from "@/lib/logger";
 import { normalizeJdSkills } from "@/lib/skills/normalize";
-import { jdSkillExtractionSchema } from "@/lib/skills/schemas";
+import { jdAnalysisSchema } from "@/lib/skills/schemas";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 
 export type JdExtractionRequest = "started" | "in_progress" | "ready" | "limit_reached" | "unavailable" | "not_found";
@@ -95,7 +95,7 @@ async function runExtraction(
 
     const result = await generateStructured({
       client,
-      schema: jdSkillExtractionSchema,
+      schema: jdAnalysisSchema,
       system: await loadPrompt(PROMPTS.jdSkills),
       user: wrapUntrusted("JOB_DESCRIPTION", jdText),
     });
@@ -115,7 +115,12 @@ async function runExtraction(
       return;
     }
 
-    const skills = { skills: normalizeJdSkills(result.value.skills), language: result.value.language };
+    const skills = {
+      skills: normalizeJdSkills(result.value.skills),
+      language: result.value.language,
+      summary: result.value.summary.map((point) => point.trim()),
+      job_type: result.value.job_type,
+    };
     const saved = await admin
       .from("jd_skill_extractions")
       .update({ status: "succeeded", skills, completed_at: new Date().toISOString() })

@@ -8,12 +8,17 @@ import { FieldShell } from "@/components/ui/FieldShell";
 import { controlClasses, describedBy } from "@/components/ui/fieldStyles";
 import type { CvVersionOption } from "@/lib/skills/queries";
 
-type SkillGapFormProps = { cardId: string; options: CvVersionOption[] };
+type SkillGapFormProps = {
+  cardId: string;
+  options: CvVersionOption[];
+  /** Best-ranked CV version for this JD, preselected when it is ready. */
+  preferredId: string | null;
+};
 
-export function SkillGapForm({ cardId, options }: SkillGapFormProps) {
+export function SkillGapForm({ cardId, options, preferredId }: SkillGapFormProps) {
   const [state, formAction, pending] = useActionState(runSkillGap, null);
   const error = state?.error?.fieldErrors?.versionId;
-  const firstReady = options.find((o) => o.ready);
+  const firstReady = options.find((o) => o.ready && o.id === preferredId) ?? options.find((o) => o.ready);
 
   return (
     <form action={formAction} className="flex flex-col gap-3" noValidate>

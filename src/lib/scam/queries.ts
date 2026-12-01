@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { z } from "zod";
 import { EXTRACTION_STALE_MS } from "@/lib/config";
 import { logger } from "@/lib/logger";
@@ -58,7 +59,7 @@ const assessmentRowSchema = z.object({
 });
 
 /** Newest scam assessment for a posting. A check whose AI part stopped long ago is shown as failed. */
-export async function getScamState(jobPostingId: string, now = Date.now()): Promise<ScamState> {
+export const getScamState = cache(async (jobPostingId: string, now = Date.now()): Promise<ScamState> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("latest_scam_assessments")
@@ -92,7 +93,7 @@ export async function getScamState(jobPostingId: string, now = Date.now()): Prom
     outdated: row.rule_set_version !== RULE_SET.version || row.aggregator_version !== AGGREGATOR_VERSION,
     checkedAt: row.completed_at ?? row.created_at,
   };
-}
+});
 
 const warningRowSchema = z.object({
   job_posting_id: z.string(),

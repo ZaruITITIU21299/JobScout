@@ -1,8 +1,11 @@
+import { cache } from "react";
 import { z } from "zod";
 import { EXTRACTION_STALE_MS } from "@/lib/config";
 import { logger } from "@/lib/logger";
-import type { JdSkill } from "@/lib/skills/schemas";
-import { storedGapListSchema, storedJdSkillsSchema } from "@/lib/skills/stored";
+import { PROMPTS } from "@/lib/llm/prompts";
+import type { JdSkill, JobType } from "@/lib/skills/schemas";
+import type { CvCandidate } from "@/lib/skills/cvRanking";
+import { storedCvSkillsSchema, storedGapListSchema, storedJdSkillsSchema } from "@/lib/skills/stored";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads run as the user: RLS limits extractions to postings on their board and analyses to their own.
@@ -16,6 +19,13 @@ export type JdSkillState =
       extractionId: string;
       skills: JdSkill[];
       language: "en" | "vi";
+      /** Prompt v2 and later only. */
+      summary: string[] | null;
+      jobType: JobType | null;
+      /** Made with an older prompt: an update adds the summary and job type. */
+      outdated: boolean;
+      /** A newer extraction is running. */
+      updating: boolean;
       model: string;
       promptVersion: string;
       completedAt: string | null;
@@ -32,8 +42,12 @@ const extractionRowSchema = z.object({
   completed_at: z.string().nullable(),
 });
 
+function isRunning(row: z.infer<typeof extractionRowSchema>): boolean {
+  return row.status === "pending" && Date.now() - Date.parse(row.created_at) < EXTRACTION_STALE_MS;
+}
+
 /** Newest successful extraction for the posting; otherwise the state of the newest attempt. */
-export async function getJdSkillState(jobPostingId: string): Promise<JdSkillState> {
+export const getJdSkillState = cache(async (jobPostingId: string): Promise<JdSkillState> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("jd_skill_extractions")
@@ -56,6 +70,10 @@ export async function getJdSkillState(jobPostingId: string): Promise<JdSkillStat
         extractionId: succeeded.id,
         skills: stored.data.skills,
         language: stored.data.language,
+        summary: stored.data.summary ?? null,
+        jobType: stored.data.job_type ?? null,
+        outdated: succeeded.prompt_version !== PROMPTS.jdSkills,
+        updating: rows[0] !== succeeded && isRunning(rows[0]),
         model: succeeded.model,
         promptVersion: succeeded.prompt_version,
         completedAt: succeeded.completed_at,
@@ -66,12 +84,42 @@ export async function getJdSkillState(jobPostingId: string): Promise<JdSkillStat
 
   const newest = rows[0];
   if (!newest) return { status: "none" };
-  if (newest.status === "pending") {
-    const stale = Date.now() - Date.parse(newest.created_at) >= EXTRACTION_STALE_MS;
-    return stale ? { status: "failed", errorCode: "stale" } : { status: "pending" };
-  }
+  if (newest.status === "pending") return isRunning(newest) ? { status: "pending" } : { status: "failed", errorCode: "stale" };
   return { status: "failed", errorCode: newest.error_code ?? "internal" };
-}
+});
+
+const candidateRowSchema = z.object({
+  id: z.string(),
+  version_no: z.number(),
+  skills: z.unknown(),
+  resumes: z.object({ title: z.string() }),
+});
+
+/** CV versions with extracted skills, newest first, for ranking against a JD (no LLM call). */
+export const listCvCandidates = cache(async (): Promise<CvCandidate[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("resume_versions")
+    .select("id, version_no, skills, resumes!inner(title)")
+    .eq("extraction_status", "succeeded")
+    .order("created_at", { ascending: false });
+  if (error) {
+    logger.error("skills.cv_candidates_failed", { code: error.code });
+    throw new Error("Could not load CV versions.");
+  }
+
+  return z
+    .array(candidateRowSchema)
+    .parse(data)
+    .flatMap((row) => {
+      const stored = storedCvSkillsSchema.safeParse(row.skills);
+      if (!stored.success) {
+        logger.error("skills.cv_stored_invalid", { versionId: row.id });
+        return [];
+      }
+      return [{ id: row.id, label: `${row.resumes.title} (v${row.version_no})`, skills: stored.data.skills }];
+    });
+});
 
 export type CvVersionOption = {
   id: string;

@@ -56,6 +56,13 @@ export const SKILLS_MAX = 40;
 export const SKILL_NAME_MAX_LENGTH = 80;
 /** Characters of CV text sent to the LLM; longer CVs are truncated and the truncation is logged. */
 export const CV_TEXT_MAX_CHARS = 20_000;
+// JD summary (prompt jd-skills.v2). PROPOSED: needs approval.
+export const JD_SUMMARY_MAX_POINTS = 4;
+export const JD_SUMMARY_POINT_MAX_LENGTH = 200;
+
+// Apply recommendation. PROPOSED (approved as a starting value 2026-12-01, to be checked in evaluation).
+/** Below this share of required JD skills covered by the best CV, the advice is "Think twice". */
+export const RECOMMEND_MIN_REQUIRED_COVERAGE = 0.5;
 
 // Scam detection (module 4). Approved 2026-10-30. The rules themselves live in src/lib/scam/rules.v2.json.
 /** Points a rule hit adds to the rule score, by severity. */

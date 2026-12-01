@@ -1,10 +1,13 @@
 import { z } from "zod";
-import { cvSkillSchema, jdSkillExtractionSchema } from "@/lib/skills/schemas";
+import { cvSkillSchema, jdAnalysisSchema, jdSkillExtractionSchema } from "@/lib/skills/schemas";
 
 // Shapes of the jsonb columns as the server writes them. Parsed on read instead of cast.
 
-/** jd_skill_extractions.skills */
-export const storedJdSkillsSchema = jdSkillExtractionSchema;
+/** jd_skill_extractions.skills. Summary and job type exist only from prompt jd-skills.v2 on. */
+export const storedJdSkillsSchema = jdSkillExtractionSchema.extend({
+  summary: jdAnalysisSchema.shape.summary.optional(),
+  job_type: jdAnalysisSchema.shape.job_type.optional(),
+});
 
 /** resume_versions.skills */
 export const storedCvSkillsSchema = z.object({

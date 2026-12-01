@@ -4,12 +4,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { formatTimestamp } from "@/lib/dates";
+import { getCvRanking } from "@/lib/recommend/queries";
+import type { CvRank } from "@/lib/skills/cvRanking";
 import { getLatestSkillGap, listCvVersionOptions, type SkillGapView } from "@/lib/skills/queries";
 import { MATCHER_VERSION } from "@/lib/skills/skillGap";
 
 /** Skill-gap analysis between a chosen CV version and this job (FR-3.3, FR-3.4, UC-07). */
-export async function SkillGapPanel({ cardId }: { cardId: string }) {
-  const [options, latest] = await Promise.all([listCvVersionOptions(), getLatestSkillGap(cardId)]);
+export async function SkillGapPanel({ cardId, jobPostingId }: { cardId: string; jobPostingId: string }) {
+  const [options, latest, ranking] = await Promise.all([
+    listCvVersionOptions(),
+    getLatestSkillGap(cardId),
+    getCvRanking(jobPostingId),
+  ]);
+  const ranks = ranking.status === "ready" ? ranking.ranks : [];
 
   return (
     <Panel label="AI.GAP" title="Skill gap">
@@ -25,11 +32,45 @@ export async function SkillGapPanel({ cardId }: { cardId: string }) {
             }
           />
         ) : (
-          <SkillGapForm cardId={cardId} options={options} />
+          <>
+            {ranks.length > 0 ? <CvRankingList ranks={ranks} /> : null}
+            <SkillGapForm cardId={cardId} options={options} preferredId={ranks[0]?.id ?? null} />
+          </>
         )}
         {latest ? <SkillGapResult result={latest} /> : null}
       </div>
     </Panel>
+  );
+}
+
+const RANKING_SHOWN = 3;
+
+/** CV versions ranked for this JD (FR-3.9); computed from stored skills on each view, never with the LLM. */
+function CvRankingList({ ranks }: { ranks: CvRank[] }) {
+  return (
+    <section aria-labelledby="cv-ranking-title">
+      <h3 id="cv-ranking-title" className="hud-label mb-2">
+        Best CV for this job
+      </h3>
+      <ol className="flex flex-col gap-1 text-sm">
+        {ranks.slice(0, RANKING_SHOWN).map((rank, index) => (
+          <li key={rank.id} className="flex gap-2">
+            <span className="font-mono text-muted">{index + 1}.</span>
+            <span>
+              {rank.label}
+              <span className="text-muted">
+                {" "}
+                ({rank.requiredTotal > 0 ? `${rank.requiredMatched} of ${rank.requiredTotal} required, ` : ""}
+                {rank.matched} of {rank.total} skills)
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1 text-xs text-muted">
+        Ranked by required skills matched, then all skills matched. The best one is preselected below.
+      </p>
+    </section>
   );
 }
 

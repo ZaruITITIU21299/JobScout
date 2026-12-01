@@ -6,6 +6,7 @@ import { CommunityPanel, CommunityWarning } from "@/components/community/Communi
 import { DeleteJobButton } from "@/components/jobs/DeleteJobButton";
 import { EditJobForm } from "@/components/jobs/EditJobForm";
 import { JdSkillsPanel } from "@/components/jobs/JdSkillsPanel";
+import { RecommendationBanner } from "@/components/jobs/RecommendationBanner";
 import { SkillGapPanel } from "@/components/jobs/SkillGapPanel";
 import { ScamCheckPanel } from "@/components/scam/ScamCheckPanel";
 import { Badge } from "@/components/ui/Badge";
@@ -46,6 +47,9 @@ async function JobDetail({ params }: { params: PageProps<"/jobs/[id]">["params"]
         }
       />
       <div className="mb-6 flex flex-col gap-3">
+        <Suspense fallback={<Skeleton label="Loading recommendation" className="h-16" />}>
+          <RecommendationBanner jobPostingId={card.jobPostingId} companyId={card.companyId} />
+        </Suspense>
         <Suspense fallback={<Skeleton label="Loading scam check" className="h-16" />}>
           <ScamCheckPanel cardId={card.id} jobPostingId={card.jobPostingId} />
         </Suspense>
@@ -75,7 +79,7 @@ async function JobDetail({ params }: { params: PageProps<"/jobs/[id]">["params"]
             <JdSkillsPanel cardId={card.id} jobPostingId={card.jobPostingId} />
           </Suspense>
           <Suspense fallback={<Skeleton label="Loading skill gap" className="h-40" />}>
-            <SkillGapPanel cardId={card.id} />
+            <SkillGapPanel cardId={card.id} jobPostingId={card.jobPostingId} />
           </Suspense>
           <Suspense fallback={<Skeleton label="Loading community reports" className="h-32" />}>
             <CommunityPanel

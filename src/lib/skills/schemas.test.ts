@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseModelOutput } from "@/lib/llm/structured";
-import { cvSkillExtractionSchema, jdSkillExtractionSchema } from "@/lib/skills/schemas";
+import { JD_SUMMARY_MAX_POINTS } from "@/lib/config";
+import { cvSkillExtractionSchema, jdAnalysisSchema, jdSkillExtractionSchema } from "@/lib/skills/schemas";
+import { storedJdSkillsSchema } from "@/lib/skills/stored";
 
 describe("JD skill extraction output", () => {
   it("accepts_a_valid_answer", () => {
@@ -73,5 +75,36 @@ describe("CV skill extraction output", () => {
 
   it("rejects_a_non_array_skill_list", () => {
     expect(parseModelOutput('{"skills":"Python, SQL"}', cvSkillExtractionSchema).ok).toBe(false);
+  });
+});
+
+describe("JD analysis output (prompt jd-skills.v2)", () => {
+  const valid = {
+    skills: [{ name: "React", category: "technical", required: true }],
+    language: "vi",
+    summary: ["Xây dựng giao diện web bằng React.", "Làm việc toàn thời gian tại Hà Nội."],
+    job_type: "software_development",
+  };
+
+  it("accepts_a_valid_answer", () => {
+    expect(parseModelOutput(JSON.stringify(valid), jdAnalysisSchema).ok).toBe(true);
+  });
+
+  it("rejects_an_answer_without_summary_or_job_type", () => {
+    expect(parseModelOutput(JSON.stringify({ ...valid, summary: [] }), jdAnalysisSchema).ok).toBe(false);
+    expect(parseModelOutput(JSON.stringify({ ...valid, job_type: "telesales" }), jdAnalysisSchema).ok).toBe(false);
+  });
+
+  it("rejects_more_summary_points_than_allowed", () => {
+    const summary = Array.from({ length: JD_SUMMARY_MAX_POINTS + 1 }, (_, i) => `Point ${i}`);
+    expect(parseModelOutput(JSON.stringify({ ...valid, summary }), jdAnalysisSchema).ok).toBe(false);
+  });
+});
+
+describe("stored JD skills", () => {
+  it("still_reads_extractions_made_with_prompt_v1", () => {
+    const parsed = storedJdSkillsSchema.parse({ skills: [], language: "en" });
+    expect(parsed.summary).toBeUndefined();
+    expect(parsed.job_type).toBeUndefined();
   });
 });
