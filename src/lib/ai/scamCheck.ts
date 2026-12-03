@@ -234,7 +234,7 @@ async function runCheck(admin: AdminClient, posting: Posting, userId: string | n
 
   let client: LlmClient | null = null;
   try {
-    client = getLlmClient();
+    client = await getLlmClient();
   } catch (error) {
     logger.error("scam.llm_not_configured", { message: message(error) });
   }

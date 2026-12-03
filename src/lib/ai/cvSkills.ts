@@ -103,7 +103,7 @@ export async function requestCvSkillExtraction(versionId: string, userId: string
   let client: LlmClient;
   try {
     admin = createAdminClient();
-    client = getLlmClient();
+    client = await getLlmClient();
   } catch (error) {
     logger.error("cv_skills.not_configured", { message: message(error) });
     return "unavailable";

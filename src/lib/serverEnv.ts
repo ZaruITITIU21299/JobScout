@@ -17,6 +17,21 @@ export function getGeminiSettings() {
   };
 }
 
+export function getOpenRouterSettings() {
+  return {
+    apiKey: required("OPENAI_API_KEY"),
+    baseUrl: required("OPENAI_BASE_URL"),
+    model: required("OPENAI_MODEL"),
+  };
+}
+
+export function getGroqSettings() {
+  return {
+    apiKey: required("GROQ_API_KEY"),
+    model: required("GROQ_MODEL"),
+  };
+}
+
 export function getSupabaseSecretKey(): string {
   return required("SUPABASE_SECRET_KEY");
 }

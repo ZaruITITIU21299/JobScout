@@ -142,7 +142,7 @@ export async function requestJdSkillExtraction(cardId: string, userId: string): 
   let client: LlmClient;
   try {
     admin = createAdminClient();
-    client = getLlmClient();
+    client = await getLlmClient();
   } catch (error) {
     logger.error("jd_skills.not_configured", { message: error instanceof Error ? error.message : "unknown" });
     return "unavailable";
