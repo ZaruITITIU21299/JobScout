@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <aside className="flex flex-col gap-6 border-b border-border bg-surface px-4 py-4 md:w-56 md:border-b-0 md:border-r">
+      <aside className="flex flex-col gap-6 border-b border-border bg-surface px-4 py-4 md:fixed md:inset-y-0 md:left-0 md:w-56 md:border-b-0 md:border-r md:overflow-y-auto">
         <div>
           <p className="hud-label">{"// v0.1 ALPHA"}</p>
           <p className="font-display text-2xl font-bold uppercase tracking-widest text-accent">JobScout</p>
@@ -21,7 +21,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <RoleNav />
         </Suspense>
       </aside>
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:ml-56">
         <header className="flex min-h-14 items-center justify-end border-b border-border bg-surface px-4">
           <Suspense fallback={<span className="text-sm text-muted">Loading account…</span>}>
             <UserMenu />

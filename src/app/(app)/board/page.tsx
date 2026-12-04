@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { KanbanBoard } from "@/components/kanban/KanbanBoard";
+import { BoardWorkspace } from "@/components/kanban/BoardWorkspace";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -21,7 +21,7 @@ export default function BoardPage() {
           </Link>
         }
       />
-      <Suspense fallback={<Skeleton label="Loading board" className="h-96" />}>
+      <Suspense fallback={<Skeleton label="Loading board" className="mt-4 h-96" />}>
         <BoardData />
       </Suspense>
     </>
@@ -45,5 +45,10 @@ async function BoardData() {
       />
     );
   }
-  return <KanbanBoard initialCards={cards} />;
+  const boardKey = cards.map((card) => card.id).join(",");
+  return (
+    <div className="mt-4">
+      <BoardWorkspace key={boardKey} initialCards={cards} />
+    </div>
+  );
 }

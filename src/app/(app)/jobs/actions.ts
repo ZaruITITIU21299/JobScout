@@ -85,7 +85,8 @@ export async function createJobCard(
     await Promise.all([requestJdSkillExtraction(cardId.data, user.id), requestScamCheck(cardId.data, user.id)]);
   }
 
-  revalidatePath("/board");
+  revalidatePath("/board", "page");
+  revalidatePath("/dashboard", "page");
   redirect("/board");
 }
 

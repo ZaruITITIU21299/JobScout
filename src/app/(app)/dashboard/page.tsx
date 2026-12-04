@@ -15,8 +15,8 @@ import { formatIsoDate } from "@/lib/dates";
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader label="PIPELINE.STATS" title="Dashboard" description="A summary of your job search." />
-      <Suspense fallback={<Skeleton label="Loading dashboard" className="h-96" />}>
+      <PageHeader label="PIPELINE.STATS" title="Statistics" description="A summary of your job search." />
+      <Suspense fallback={<Skeleton label="Loading statistics" className="h-96" />}>
         <DashboardContent />
       </Suspense>
     </>

@@ -7,7 +7,7 @@ type NavLink = { href: string; label: string; section: string };
 
 const LINKS: NavLink[] = [
   { href: "/board", label: "Board", section: "/board" },
-  { href: "/dashboard", label: "Dashboard", section: "/dashboard" },
+  { href: "/dashboard", label: "Statistics", section: "/dashboard" },
   { href: "/cvs", label: "CVs", section: "/cvs" },
   { href: "/profile", label: "Profile", section: "/profile" },
 ];

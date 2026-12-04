@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { Textarea } from "@/components/ui/Textarea";
+import { FieldShell } from "@/components/ui/FieldShell";
+import { controlClasses, describedBy } from "@/components/ui/fieldStyles";
 import { COMPANY_NAME_MAX_LENGTH, JD_TEXT_MAX_LENGTH, POSITION_MAX_LENGTH } from "@/lib/config";
 import { todayLocalIso } from "@/lib/dates";
 import type { JobPrefill } from "@/lib/types";
@@ -55,22 +57,31 @@ export function JobForm() {
     <div className="flex flex-col gap-6">
       <Panel label="STEP.01" title="Paste a link (optional)">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <Input
+          <FieldShell
+            id="link"
+            label="Job post link"
+            hint="JobScout tries to read the company, position, and description. Some sites block this."
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
                 id="link"
                 type="url"
-                label="Job post link"
                 placeholder="https://"
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
-                hint="JobScout tries to read the company, position, and description. Some sites block this."
+                aria-describedby={describedBy("link", "JobScout tries to read the company, position, and description. Some sites block this.")}
+                className={`${controlClasses} min-h-10 min-w-0 flex-1`}
               />
+              <Button
+                className="w-full shrink-0 sm:w-auto"
+                variant="secondary"
+                onClick={handleFetch}
+                disabled={fetching || link.trim() === ""}
+              >
+                {fetching ? "Fetching…" : "Fetch details"}
+              </Button>
             </div>
-            <Button variant="secondary" onClick={handleFetch} disabled={fetching || link.trim() === ""}>
-              {fetching ? "Fetching…" : "Fetch details"}
-            </Button>
-          </div>
+          </FieldShell>
           <div aria-live="polite">
             {fetchStatus.status === "error" ? (
               <Banner variant="caution" title="Could not read the page">
