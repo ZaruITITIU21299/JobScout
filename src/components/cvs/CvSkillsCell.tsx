@@ -45,6 +45,12 @@ export function CvSkillsCell({ version }: { version: ResumeVersion }) {
       <div className="mt-3 flex flex-col gap-3">
         <AiBadge />
         <SkillList skills={extraction.skills} />
+        {extraction.outdated ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-caution">This result used the earlier cv-skills.v1 prompt. Update it for canonical CV skill names.</p>
+            {extract("Update analysis")}
+          </div>
+        ) : null}
         {extraction.truncated ? (
           <p className="text-xs text-caution">This CV was long, so only its first part was analyzed.</p>
         ) : null}

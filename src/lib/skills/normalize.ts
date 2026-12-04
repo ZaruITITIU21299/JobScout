@@ -89,8 +89,39 @@ export function skillKey(name: string): string {
   return ALIASES[cleaned] ?? cleaned;
 }
 
+const CANONICAL_NAMES: Record<string, string> = {
+  react: "React",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  "next.js": "Next.js",
+  vite: "Vite",
+  "tailwind css": "Tailwind CSS",
+  "node.js": "Node.js",
+  "restful api": "RESTful API",
+  supabase: "Supabase",
+  sql: "SQL",
+  jdbc: "JDBC",
+  zustand: "Zustand",
+  "gemini api": "Gemini API",
+  jwt: "JWT",
+  vercel: "Vercel",
+  html: "HTML",
+  css: "CSS",
+  java: "Java",
+  "c++": "C++",
+  teamwork: "Teamwork",
+  "logical thinking": "Logical thinking",
+  "problem solving": "Problem solving",
+  "self-learning": "Self-learning",
+  communication: "Communication",
+  "critical thinking": "Critical thinking",
+  "time management": "Time management",
+  presentation: "Presentation",
+};
+
 function tidyName(name: string) {
-  return name.replace(/\s+/g, " ").trim();
+  const trimmed = name.replace(/\s+/g, " ").trim();
+  return CANONICAL_NAMES[skillKey(trimmed)] ?? trimmed;
 }
 
 /** Dedupes JD skills by key (a skill marked required anywhere stays required) and caps the list. */
@@ -101,7 +132,7 @@ export function normalizeJdSkills(skills: JdSkill[]): JdSkill[] {
     if (!key) continue;
     const existing = byKey.get(key);
     if (existing) existing.required ||= skill.required;
-    else byKey.set(key, { ...skill, name: tidyName(skill.name) });
+    else byKey.set(key, { ...skill, name: skill.name.replace(/\s+/g, " ").trim() });
   }
   return [...byKey.values()].slice(0, SKILLS_MAX);
 }
@@ -111,7 +142,7 @@ export function normalizeCvSkills(skills: CvSkill[]): CvSkill[] {
   const byKey = new Map<string, CvSkill>();
   for (const skill of skills) {
     const key = skillKey(skill.name);
-    if (key && !byKey.has(key)) byKey.set(key, { ...skill, name: tidyName(skill.name) });
+    if (key && !byKey.has(key)) byKey.set(key, { ...skill, name: CANONICAL_NAMES[key] ?? tidyName(skill.name) });
   }
   return [...byKey.values()].slice(0, SKILLS_MAX);
 }

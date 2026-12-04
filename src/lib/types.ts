@@ -47,6 +47,7 @@ export type CvExtractionState = {
   truncated: boolean;
   model: string | null;
   promptVersion: string | null;
+  outdated: boolean;
 };
 
 export type Resume = {

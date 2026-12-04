@@ -30,6 +30,7 @@ const versionRowSchema = z.object({
   llm_consent: z.boolean(),
   extraction_status: z.enum(["not_requested", "pending", "succeeded", "failed"]),
   extraction_started_at: z.string().nullable(),
+  prompt_version: z.string().nullable(),
 });
 
 type VersionRow = z.infer<typeof versionRowSchema>;
@@ -112,7 +113,7 @@ export async function requestCvSkillExtraction(versionId: string, userId: string
   try {
     const { data } = await admin
       .from("resume_versions")
-      .select("id, storage_path, mime_type, llm_consent, extraction_status, extraction_started_at, resumes!inner(user_id)")
+      .select("id, storage_path, mime_type, llm_consent, extraction_status, extraction_started_at, prompt_version, resumes!inner(user_id)")
       .eq("id", versionId)
       .eq("resumes.user_id", userId)
       .maybeSingle();
@@ -121,7 +122,7 @@ export async function requestCvSkillExtraction(versionId: string, userId: string
     const version = parsed.data;
 
     if (!version.llm_consent) return "no_consent";
-    if (version.extraction_status === "succeeded") return "ready";
+    if (version.extraction_status === "succeeded" && version.prompt_version === PROMPTS.cvSkills) return "ready";
 
     const now = new Date();
     const staleBefore = new Date(now.getTime() - EXTRACTION_STALE_MS).toISOString();
@@ -143,7 +144,7 @@ export async function requestCvSkillExtraction(versionId: string, userId: string
       .update({ extraction_status: "pending", extraction_started_at: now.toISOString(), extraction_error: null })
       .eq("id", version.id)
       .or(
-        `extraction_status.in.(not_requested,failed),and(extraction_status.eq.pending,extraction_started_at.lt."${staleBefore}")`,
+        `extraction_status.in.(not_requested,failed),and(extraction_status.eq.succeeded,prompt_version.eq.cv-skills.v1),and(extraction_status.eq.pending,extraction_started_at.lt."${staleBefore}")`,
       )
       .select("id");
     if (claimed.error) throw new Error(`cv claim failed (${claimed.error.code})`);

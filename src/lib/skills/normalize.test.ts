@@ -47,12 +47,56 @@ describe("normalizeJdSkills", () => {
 });
 
 describe("normalizeCvSkills", () => {
-  it("keeps_the_first_spelling_of_a_duplicate", () => {
+  it("dedupes_provider_spellings_with_a_canonical_name", () => {
     expect(
       normalizeCvSkills([
         { name: "React.js", category: "technical" },
         { name: "react", category: "technical" },
       ]),
-    ).toEqual([{ name: "React.js", category: "technical" }]);
+    ).toEqual([{ name: "React", category: "technical" }]);
+  });
+
+  it("uses_canonical_names_for_provider-dependent_spellings", () => {
+    expect(
+      normalizeCvSkills([
+        { name: "React.js", category: "technical" },
+        { name: "react", category: "technical" },
+        { name: "Làm việc nhóm", category: "soft" },
+        { name: "Teamwork", category: "soft" },
+      ]),
+    ).toEqual([
+      { name: "React", category: "technical" },
+      { name: "Teamwork", category: "soft" },
+    ]);
+  });
+
+  it("canonicalizes_the_shared_CV_technology_names", () => {
+    expect(
+      normalizeCvSkills([
+        { name: "NextJS", category: "technical" },
+        { name: "nodejs", category: "technical" },
+        { name: "Rest APIs", category: "technical" },
+        { name: "gemini API", category: "technical" },
+      ]),
+    ).toEqual([
+      { name: "Next.js", category: "technical" },
+      { name: "Node.js", category: "technical" },
+      { name: "RESTful API", category: "technical" },
+      { name: "Gemini API", category: "technical" },
+    ]);
+  });
+
+  it("normalizes_equivalent_Groq_and_Gemini_outputs_to_the_same_skill_set", () => {
+    const groq = normalizeCvSkills([
+      { name: "React", category: "technical" },
+      { name: "JavaScript", category: "technical" },
+      { name: "Làm việc nhóm", category: "soft" },
+    ]);
+    const gemini = normalizeCvSkills([
+      { name: "React", category: "technical" },
+      { name: "JS", category: "technical" },
+      { name: "Teamwork", category: "soft" },
+    ]);
+    expect(gemini).toEqual(groq);
   });
 });

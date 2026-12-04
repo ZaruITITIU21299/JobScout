@@ -5,7 +5,8 @@ import path from "node:path";
 /** Prompt files in /prompts. The file name is the version stored with every result; edit = new file. */
 export const PROMPTS = {
   jdSkills: "jd-skills.v2",
-  cvSkills: "cv-skills.v1",
+  cvSkills: "cv-skills.v2",
+  cvSkillsV1: "cv-skills.v1",
   scamAnalysis: "scam-analysis.v1",
 } as const;
 

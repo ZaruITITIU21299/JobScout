@@ -43,6 +43,7 @@ export function toExtractionState(row: z.infer<typeof versionRowSchema>, now = D
     truncated: stored.success ? stored.data.truncated : false,
     model: row.model,
     promptVersion: row.prompt_version,
+    outdated: row.extraction_status === "succeeded" && row.prompt_version === "cv-skills.v1",
   };
 }
 
