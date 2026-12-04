@@ -31,6 +31,7 @@ const flagRowSchema = z.object({
   reason: z.enum(FLAG_REASONS),
   status: z.enum(["active", "frozen", "rejected"]),
   low_quality: z.boolean(),
+  evidence_strength: z.coerce.number().min(0).max(1).catch(0),
 });
 type FlagRow = z.infer<typeof flagRowSchema>;
 
@@ -44,7 +45,7 @@ async function loadFlags(postingIds: string[], companyIds: string[]) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("flags")
-    .select("reporter_id, job_posting_id, company_id, reason, status, low_quality")
+    .select("reporter_id, job_posting_id, company_id, reason, status, low_quality, evidence_strength")
     .neq("status", "rejected")
     .or(filters.join(","));
   if (error) throw new Error(`flags read failed (${error.code})`);
@@ -70,6 +71,7 @@ function summarize(flags: FlagRow[], trust: Map<string, number>): CommunitySumma
       status: f.status,
       lowQuality: f.low_quality,
       reporterTrust: f.reporter_id ? (trust.get(f.reporter_id) ?? null) : null,
+      evidenceStrength: f.evidence_strength,
     })),
   );
   const reasons = FLAG_REASONS.map((reason) => ({ reason, count: counted.filter((f) => f.reason === reason).length }))

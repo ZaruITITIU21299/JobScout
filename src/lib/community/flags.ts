@@ -6,7 +6,7 @@ import { logger } from "@/lib/logger";
 import { createAdminClient, type AdminClient } from "@/lib/supabase/admin";
 import { detectAnomalies, type AnomalySignal, type TargetFlag } from "@/lib/trust/anomaly";
 import { DAY_MS, HOUR_MS, flagRateDecision, type FlagRateLimiter, type RateLimitDecision } from "@/lib/trust/rateLimit";
-import { accountAgeDays } from "@/lib/trust/trustScore";
+import { accountAgeDays, evidenceReasons, evidenceStrength } from "@/lib/trust/trustScore";
 import type { FlagReason, FlagTargetType } from "@/lib/community/schemas";
 
 export type FlagSubmission = {
@@ -256,6 +256,18 @@ export async function submitFlag(input: FlagSubmission, userId: string, now = ne
       return limit.window === "hour" ? "rate_limited_hour" : "rate_limited_day";
     }
 
+    const cardContext = await admin
+      .from("job_cards")
+      .select("created_at")
+      .eq("id", input.cardId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (cardContext.error) throw new Error(`flag card context failed (${cardContext.error.code})`);
+    const cardCreatedAt = z.object({ created_at: z.string() }).nullable().parse(cardContext.data);
+    const cardAgeDays = cardCreatedAt
+      ? Math.max(0, (now.getTime() - new Date(cardCreatedAt.created_at).getTime()) / (24 * 60 * 60 * 1000))
+      : 0;
+
     const { data, error } = await admin
       .from("flags")
       .insert({
@@ -264,6 +276,8 @@ export async function submitFlag(input: FlagSubmission, userId: string, now = ne
         [target.column]: target.id,
         reason: input.reason,
         comment: input.comment,
+        evidence_strength: evidenceStrength(input.comment, cardAgeDays),
+        evidence_reasons: evidenceReasons(input.comment, cardAgeDays),
       })
       .select("id")
       .single();

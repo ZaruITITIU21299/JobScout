@@ -1,13 +1,15 @@
 import {
   COMMUNITY_WARNING_WEIGHT,
   TRUST_ACCOUNT_AGE_FULL_DAYS,
-  TRUST_ACCURACY_DEFAULT,
-  TRUST_ACCURACY_MIN_REVIEWED,
   TRUST_ACTIVITY_FULL_LOGINS,
+  TRUST_FLAG_BAYESIAN_SUCCESS_ALPHA,
+  TRUST_FLAG_BAYESIAN_FAILURE_BETA,
   TRUST_ANOMALY_CAP,
   TRUST_CONTRIBUTION_FULL_JDS,
   TRUST_NEW_ACCOUNT_CAP,
   TRUST_NEW_ACCOUNT_DAYS,
+  TRUST_TARGET_DIMINISHING_EXPONENT,
+  TRUST_TARGET_WEIGHT_CAP,
   TRUST_WATCHLIST_DAYS,
   TRUST_WEIGHTS,
 } from "@/lib/config";
@@ -68,11 +70,12 @@ export function accountAgeScore(days: number): number {
 
 export function flagAccuracyScore(correct: number, incorrect: number, reset: boolean): number {
   if (reset) return 0;
-  const reviewed = correct + incorrect;
-  return reviewed < TRUST_ACCURACY_MIN_REVIEWED ? TRUST_ACCURACY_DEFAULT : correct / reviewed;
+  // Beta prior: small samples remain close to 0.5 instead of reaching 1.0 immediately.
+  return (correct + TRUST_FLAG_BAYESIAN_SUCCESS_ALPHA) /
+    (correct + incorrect + TRUST_FLAG_BAYESIAN_SUCCESS_ALPHA + TRUST_FLAG_BAYESIAN_FAILURE_BETA);
 }
 
-/** Trust Score formula trust.v1 (FR-1.6): weighted sum of six components in 0..1, capped at 1, then hard caps. */
+/** Trust Score formula trust.v2: weighted components plus Beta-smoothed accuracy, then hard caps. */
 export function computeTrustScore(inputs: TrustInputs, now: Date): TrustResult {
   const ageDays = accountAgeDays(inputs.accountCreatedAt, now);
   const components: TrustComponents = {
@@ -126,9 +129,16 @@ export function anomalyPenalties(memberships: AnomalyMembership[]): { accuracyRe
   };
 }
 
-/** Flag weight = Trust_Score^2 (FR-5.3). */
+/** Base flag weight = Trust_Score^2; Trust v2 applies a capped evidence multiplier before target aggregation. */
 export function flagWeight(trustScore: number): number {
   return clamp01(trustScore) ** 2;
+}
+
+/** Evidence-aware weight for one flag. Evidence is additive but capped so it never dominates general trust. */
+export function evidenceAdjustedFlagWeight(trustScore: number, evidenceStrength = 0): number {
+  const evidence = clamp01(evidenceStrength);
+  const evidenceMultiplier = 1 + evidence * 0.25;
+  return flagWeight(trustScore) * evidenceMultiplier;
 }
 
 export type WeightedFlag = {
@@ -136,6 +146,8 @@ export type WeightedFlag = {
   lowQuality: boolean;
   /** Current Trust Score of the reporter; null when the account was deleted or never scored. */
   reporterTrust: number | null;
+  /** Optional evidence strength from 0..1, kept separate from the reporter's general Trust Score. */
+  evidenceStrength?: number;
 };
 
 /** Only active flags that are not marked low quality count (FR-5.7, H3). */
@@ -143,11 +155,28 @@ export function countsTowardWeight(flag: Pick<WeightedFlag, "status" | "lowQuali
   return flag.status === "active" && !flag.lowQuality;
 }
 
-/** Warning weight of a target: the sum of its counted flags' weights (FR-5.3). */
+/** Warning weight of a target: diminishing sum of counted flags, capped for abuse resistance. */
 export function targetWeight(flags: WeightedFlag[]): number {
-  return round3(flags.filter(countsTowardWeight).reduce((sum, f) => sum + flagWeight(f.reporterTrust ?? 0), 0));
+  const linear = flags
+    .filter(countsTowardWeight)
+    .reduce((sum, flag) => sum + evidenceAdjustedFlagWeight(flag.reporterTrust ?? 0, flag.evidenceStrength), 0);
+  const diminishing = linear ** TRUST_TARGET_DIMINISHING_EXPONENT;
+  return round3(Math.min(TRUST_TARGET_WEIGHT_CAP, diminishing));
 }
 
 export function isCommunityWarning(weight: number): boolean {
   return weight >= COMMUNITY_WARNING_WEIGHT;
+}
+
+export function evidenceStrength(comment: string | null, cardAgeDays: number): number {
+  const commentEvidence = (comment?.trim().length ?? 0) >= 40 ? 1 : 0;
+  const matureCardEvidence = cardAgeDays >= 7 ? 1 : 0;
+  return clamp01(commentEvidence * 0.6 + matureCardEvidence * 0.4);
+}
+
+export function evidenceReasons(comment: string | null, cardAgeDays: number): string[] {
+  const reasons: string[] = [];
+  if ((comment?.trim().length ?? 0) >= 40) reasons.push("detailed_comment");
+  if (cardAgeDays >= 7) reasons.push("mature_job_card");
+  return reasons;
 }

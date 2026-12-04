@@ -40,8 +40,8 @@ describe("attack scenarios", () => {
     const r = result("Coordinated slow attack");
     expect(r.events).toEqual([]);
     expect(r.outcomes.counted).toBe(6);
-    // 6 x 0.545^2
-    expect(r.targets[0]).toMatchObject({ weight: 1.782, warning: true });
+    // 6 month-old accounts at Trust 0.545 and diminishing exponent 0.75.
+    expect(r.targets[0]).toMatchObject({ weight: 1.542, warning: true });
   });
 });
 
@@ -49,8 +49,8 @@ describe("control scenarios", () => {
   it("lets honest reports from established users raise a warning", () => {
     const r = result("Honest reports (control)");
     expect(r.events).toEqual([]);
-    // 3 x 0.955^2
-    expect(r.targets[0]).toMatchObject({ counted: 3, weight: 2.736, warning: true });
+    // 3 established users at Bayesian Trust 0.905, after diminishing aggregation.
+    expect(r.targets[0]).toMatchObject({ counted: 3, weight: 1.963, warning: true });
   });
 
   it("freezes an honest burst for admin review (false positive of H1)", () => {

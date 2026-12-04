@@ -4,7 +4,6 @@ import { Panel } from "@/components/ui/Panel";
 import { requireUser } from "@/lib/auth";
 import { FLAG_REASON_LABELS, type FlagTargetType } from "@/lib/community/schemas";
 import { getCommunitySignals, getOwnFlags, type CommunitySummary, type OwnFlag } from "@/lib/community/signals";
-import { COMMUNITY_WARNING_WEIGHT } from "@/lib/config";
 import { formatTimestamp } from "@/lib/dates";
 
 type CommunityProps = { cardId: string; jobPostingId: string; companyId: string | null; companyName: string };
@@ -19,13 +18,8 @@ function SummaryLine({ label, summary }: { label: string; summary: CommunitySumm
   }
   return (
     <li>
-      {label}: {summary.countedFlags} report{summary.countedFlags === 1 ? "" : "s"} counted, weight{" "}
-      <span className="font-mono">{summary.weight.toFixed(2)}</span>
-      {summary.warning ? " (warning level reached)" : ` (warning at ${COMMUNITY_WARNING_WEIGHT.toFixed(2)})`}
+      {label}: community reports have been submitted
       {summary.reasons.length > 0 ? `. Reasons: ${reasonsText(summary)}` : ""}.
-      {summary.heldFlags > 0
-        ? ` ${summary.heldFlags} more ${summary.heldFlags === 1 ? "is" : "are"} waiting for admin review and ${summary.heldFlags === 1 ? "does" : "do"} not count yet.`
-        : ""}
     </li>
   );
 }
@@ -50,9 +44,7 @@ export async function CommunityWarning({ jobPostingId, companyId, companyName }:
       <ul className="flex list-disc flex-col gap-1 pl-5">
         {warned.map((w) => (
           <li key={w.label}>
-            Users reported {w.label}: {reasonsText(w.summary)}. Combined weight{" "}
-            <span className="font-mono">{w.summary.weight.toFixed(2)}</span> (warning at{" "}
-            {COMMUNITY_WARNING_WEIGHT.toFixed(2)}).
+            Users reported {w.label}: {reasonsText(w.summary)}.
           </li>
         ))}
       </ul>

@@ -19,7 +19,7 @@ const membershipSchema = z.object({
 
 type RecomputeOptions = { moderationDecisionId?: string; now?: Date };
 
-/** Recomputes and stores a user's Trust Score (formula trust.v1). Returns the new score, or null on failure. */
+/** Recomputes and stores a user's Trust Score (formula trust.v2). Returns the new score, or null on failure. */
 export async function recomputeTrustScore(
   admin: AdminClient,
   userId: string,

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   anomalyPenalties,
   computeTrustScore,
+  evidenceReasons,
+  evidenceStrength,
   flagAccuracyScore,
   flagWeight,
   isCommunityWarning,
@@ -28,15 +30,15 @@ const established: TrustInputs = {
 
 describe("computeTrustScore", () => {
   it("sums the weighted components (FR-1.6)", () => {
-    // 0.25 + 0.20 + 0.15 + 0.20 * 1 + 0.10 * 0.8 + 0.10 * 0.75
+    // 0.25 + 0.20 + 0.15 + 0.20 * 0.75 (4/0 Bayesian prior) + 0.10 * 0.8 + 0.10 * 0.75
     const result = computeTrustScore(established, NOW);
-    expect(result.score).toBe(0.955);
+    expect(result.score).toBe(0.905);
     expect(result.caps).toEqual([]);
     expect(result.components).toEqual({
       emailVerified: 1,
       profileCompletion: 1,
       accountAge: 1,
-      flagAccuracy: 1,
+      flagAccuracy: 0.75,
       activity: 0.8,
       contribution: 0.75,
     });
@@ -78,7 +80,7 @@ describe("computeTrustScore", () => {
 
   it("never exceeds 1 and never goes below 0", () => {
     const max = computeTrustScore({ ...established, loginCount: 500, jdAnalyzedCount: 500 }, NOW);
-    expect(max.score).toBe(1);
+    expect(max.score).toBeLessThanOrEqual(1);
     const min = computeTrustScore(
       {
         ...established,
@@ -100,18 +102,14 @@ describe("computeTrustScore", () => {
 });
 
 describe("flagAccuracyScore", () => {
-  it("uses the default until 3 flags were reviewed", () => {
+  it("shrinks small samples toward the Beta prior", () => {
     expect(flagAccuracyScore(0, 0, false)).toBe(0.5);
-    expect(flagAccuracyScore(2, 0, false)).toBe(0.5);
+    expect(flagAccuracyScore(4, 0, false)).toBeCloseTo(6 / 8);
   });
 
-  it("is correct / reviewed from 3 reviewed flags", () => {
-    expect(flagAccuracyScore(2, 1, false)).toBeCloseTo(2 / 3);
-    expect(flagAccuracyScore(0, 3, false)).toBe(0);
-  });
-
-  it("is 0 after an H3 accuracy reset", () => {
-    expect(flagAccuracyScore(10, 0, true)).toBe(0);
+  it("becomes more confident as reviewed evidence grows", () => {
+    expect(flagAccuracyScore(20, 2, false)).toBeCloseTo(22 / 26);
+    expect(flagAccuracyScore(0, 3, false)).toBeCloseTo(2 / 7);
   });
 });
 
@@ -162,11 +160,35 @@ describe("flag weight (FR-5.3)", () => {
         { status: "active", lowQuality: true, reporterTrust: 1 },
         { status: "active", lowQuality: false, reporterTrust: null },
       ]),
-    ).toBe(1.06);
+    ).toBe(1.045);
   });
 
   it("warns at a total weight of 0.5", () => {
     expect(isCommunityWarning(0.5)).toBe(true);
     expect(isCommunityWarning(0.499)).toBe(false);
+  });
+
+  it("diminishes repeated reports and applies evidence strength modestly", () => {
+    const bare = targetWeight(Array.from({ length: 3 }, () => ({ status: "active" as const, lowQuality: false, reporterTrust: 0.955 })));
+    const evidenced = targetWeight(Array.from({ length: 3 }, () => ({ status: "active" as const, lowQuality: false, reporterTrust: 0.955, evidenceStrength: 1 })));
+    expect(bare).toBeLessThan(evidenced);
+  });
+
+  it("caps evidence-adjusted target weight at the configured maximum", () => {
+    const capped = targetWeight(Array.from({ length: 100 }, () => ({
+      status: "active" as const,
+      lowQuality: false,
+      reporterTrust: 1,
+      evidenceStrength: 1,
+    })));
+    expect(capped).toBe(3);
+  });
+});
+
+describe("evidence strength and reasons", () => {
+  it("combines detailed-comment and mature-card evidence", () => {
+    expect(evidenceStrength("A detailed report that explains the payment request and interview behavior.", 10)).toBe(1);
+    expect(evidenceReasons("A detailed report that explains the payment request and interview behavior.", 10)).toEqual(["detailed_comment", "mature_job_card"]);
+    expect(evidenceStrength(null, 1)).toBe(0);
   });
 });

@@ -78,15 +78,17 @@ export const SCAM_EXCERPT_CONTEXT_CHARS = 40;
 export const SCAM_EXCERPTS_PER_RULE = 2;
 
 // Trust Score (FR-1.6). Draft formula and caps approved as written for v1 (docs/DECISIONS.md, Phase 2).
-export const TRUST_FORMULA_VERSION = "trust.v1";
-export const TRUST_WEIGHTS = {
-  emailVerified: 0.25,
-  profileCompletion: 0.2,
-  accountAge: 0.15,
-  flagAccuracy: 0.2,
-  activity: 0.1,
-  contribution: 0.1,
-} as const;
+export const TRUST_FORMULA_VERSION = "trust.v2";
+
+// PROPOSED: Trust v2 tuning values. Tune by simulations and record final approval in DECISIONS.md.
+export const TRUST_FLAG_BAYESIAN_SUCCESS_ALPHA = 2;
+export const TRUST_FLAG_BAYESIAN_FAILURE_BETA = 2;
+export const TRUST_COMMENT_EVIDENCE_MIN_LENGTH = 40;
+export const TRUST_COMMENT_EVIDENCE_WEIGHT = 0.1;
+export const TRUST_CARD_AGE_EVIDENCE_DAYS = 7;
+export const TRUST_CARD_AGE_EVIDENCE_WEIGHT = 0.1;
+export const TRUST_TARGET_DIMINISHING_EXPONENT = 0.75;
+export const TRUST_TARGET_WEIGHT_CAP = 3;
 /** Days, logins and saved JDs at which the account age, activity and contribution components reach 1.0. */
 export const TRUST_ACCOUNT_AGE_FULL_DAYS = 90;
 export const TRUST_ACTIVITY_FULL_LOGINS = 50;
@@ -100,7 +102,17 @@ export const TRUST_NEW_ACCOUNT_CAP = 0.15;
 export const TRUST_ANOMALY_CAP = 0.05;
 export const TRUST_WATCHLIST_DAYS = 30;
 
-// Community flagging (module 5). Weight = Trust_Score^2 (FR-5.3). Limits and threshold approved 2026-11-19.
+/** Trust v1 component weights, unchanged base of Trust v2. */
+export const TRUST_WEIGHTS = {
+  emailVerified: 0.25,
+  profileCompletion: 0.2,
+  accountAge: 0.15,
+  flagAccuracy: 0.2,
+  activity: 0.1,
+  contribution: 0.1,
+} as const;
+
+// Community flagging (module 5). Trust v2 uses evidence-adjusted individual weight and diminishing target totals.
 export const FLAG_RATE_PER_HOUR = 5;
 export const FLAG_RATE_PER_DAY = 20;
 /** Total active flag weight at which a target shows a community warning. */
